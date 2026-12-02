@@ -23,6 +23,10 @@
     radial-gradient(circle at 75% 20%, #3863bd 0, transparent 35%),
     linear-gradient(145deg, #112a62, #24428f 75%);
 }
+.icon-login{
+  width: 1.5rem;
+  height: 1.5rem;
+}
 
 .brand {
   display: flex;
