@@ -10,13 +10,13 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 2000px;
+  width: 1800px;
   aspect-ratio: 1;
-  background-image: url('/img/Logo-fundo.png');
+  background-image: url('/img/Logo_Fundo.jpg');
   background-repeat: no-repeat;
   background-position: center;
   background-size: contain;
-  opacity: 0.34;
+  opacity: 0.10;
   pointer-events: none;
   user-select: none;
 }
@@ -297,36 +297,11 @@
   cursor: pointer;
 }
 
-.logout-btn-full {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  padding: 10px 12px;
-  background: var(--color-danger);
-  color: #fff;
-  border: none;
-  border-radius: 10px;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-.logout-btn-full:hover {
-  background: var(--color-danger-dark);
-}
-.logout-icon {
-  width: 36px;
-  height: 36px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-.sidebar.collapsed .logout-btn-full {
+.sidebar.collapsed {
   width: auto;
   padding: 10px;
 }
-.sidebar.collapsed .logout-btn-full .label {
+.sidebar.collapsed .label {
   display: none;
 }
 
@@ -661,26 +636,33 @@
   text-decoration: none;
 }
 .section-head a:hover {
-  color: var(--color-neutral-900);
+  color: var(--color-success-light);
 }
 
 .provider-grid {
+  background: transparent;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   gap: 18px;
+  transition: background 0.2s ease;
 }
 .provider-card {
   background: var(--color-neutral-100);
-  border: 1px solid var(--color-neutral-200);
+  border: 1px solid transparent;
   border-radius: 16px;
   overflow: hidden;
   transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
+  background 0.2s ease,
+  border-color 0.2s ease, 
+  transform 0.15s ease,
+  box-shadow 0.15s ease;
 }
 .provider-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(16, 26, 51, 0.08);
+  background: #fff;
+  border: 2px solid #22c55e; 
+  border-radius: 16px;
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(16, 185, 129, 0.5);
 }
 .provider-photo {
   height: 160px;
@@ -699,7 +681,6 @@
 }
 
 .provider-photo::after {
-  content: '';
   position: absolute;
   inset: 0;
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.08), transparent 45%);

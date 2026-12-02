@@ -28,13 +28,14 @@
   white-space: nowrap;
 }
 .logo-mark {
-  display: grid;
+  display: flex;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  border-radius: 8px;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 10px;
   background: var(--color-success);
+  justify-content: center;
 }
 .logo-img {
   width: 50px;
@@ -88,7 +89,7 @@
 .nav-item:hover,
 .nav-item.active {
   color: #fff;
-  background: rgb(255 255 255 / 12%);
+  background: rgb(16 185 129/ 80%);
 }
 .nav-icon {
   width: 20px;
@@ -188,25 +189,7 @@
   background: var(--color-neutral-100);
   cursor: pointer;
 }
-.logout-btn-full {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  padding: 8px;
-  border: 0;
-  border-radius: 8px;
-  color: #fff;
-  background: var(--color-danger);
-  font-weight: 600;
-  cursor: pointer;
-}
-.logout-icon {
-  width: 22px;
-  height: 22px;
-  object-fit: contain;
-}
+
 .main {
   min-height: 100vh;
   margin-left: 252px;
@@ -241,17 +224,22 @@
   min-height: calc(100vh - 72px);
   padding: 32px;
 }
+.sidebar.collapsed .nav-item {
+  justify-content: center;
+  padding: 11px 8px;
+}
+.sidebar.collapsed .nav-item .label,
 .sidebar.collapsed .brand-name,
 .sidebar.collapsed .profile-info,
 .sidebar.collapsed .profile-menu-btn,
 .sidebar.collapsed .nav-label,
-.sidebar.collapsed .logout-btn-full .label {
+.sidebar.collapsed .label {
   display: none;
 }
 .sidebar.collapsed .sidebar-profile {
   align-items: center;
 }
-.sidebar.collapsed .logout-btn-full {
+.sidebar.collapsed {
   width: auto;
 }
 @media (max-width: 860px) {
