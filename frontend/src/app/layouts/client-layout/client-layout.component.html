@@ -64,30 +64,65 @@
           type="button"
           class="profile-menu-btn"
           title="Menu do perfil"
-          (click)="toggleProfileMenu()"
+          (click)="toggleProfileMenu(); $event.stopPropagation()"
         >
           <img src="/img/menu-pontos-vertical.png" alt="" />
         </button>
       </div>
       @if (profileMenuOpen) {
-        <div class="profile-popover">
-          <strong>{{ userName }}</strong
-          ><span>Perfil do cliente</span
-          ><button type="button" (click)="logout()">Sair da conta</button>
+        <div class="profile-popover" (click)="$event.stopPropagation()">
+          <strong>{{ userName }}</strong>
+          <span>Perfil do cliente</span>
+          <button type="button" class="perfil-btn">Acessar Perfil</button>
+          <button type="button" class="troca-btn">Trocar de conta</button>
+          <button type="button" (click)="logout()" class="logout-btn">Sair da conta</button>
+
         </div>
       }
     </div>
   </aside>
   <main class="main" [class.collapsed]="collapsed">
     <header class="topbar">
-      <strong>NaHora Serv</strong><span class="topbar-spacer"></span
-      ><a class="topbar-avatar" routerLink="/perfil">
-        @if (userPhoto) {
-          <img [src]="userPhoto" alt="" />
-        } @else {
-          {{ userInitial }}
+      <strong>NaHora Serv</strong>
+      <span class="topbar-spacer"></span>
+      <div class="topbar-actions">
+        <button
+          type="button"
+          class="notification-btn"
+          title="Notificações"
+          [attr.aria-expanded]="notificationsOpen"
+          (click)="toggleNotifications(); $event.stopPropagation()"
+        >
+          <img class="bell-icon" src="/img/sino.png" alt="Notificações" aria-hidden="true" />
+          @if (notificationCount > 0) {
+            <span class="notification-badge">{{ notificationCount }}</span>
+          }
+        </button>
+        @if (notificationsOpen) {
+          <div class="notification-menu" (click)="$event.stopPropagation()">
+            <div class="notification-menu-header">
+              <strong>Notificações</strong>
+              @if (notificationCount > 0) {
+                <span>{{ notificationCount }} novas</span>
+              }
+            </div>
+            @if (notificacoes.length > 0) {
+              @for (notificacao of notificacoes; track notificacao.id) {
+                <a
+                  class="notification-item"
+                  [routerLink]="notificacao.link"
+                  (click)="closeTopbarMenus()"
+                >
+                  <strong>{{ notificacao.titulo }}</strong>
+                  <span>{{ notificacao.mensagem }}</span>
+                </a>
+              }
+            } @else {
+              <p class="notification-empty">Você não tem novas notificações.</p>
+            }
+          </div>
         }
-      </a>
+      </div>
     </header>
     <section class="content"><router-outlet /></section>
   </main>
