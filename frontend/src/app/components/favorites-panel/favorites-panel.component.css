@@ -139,6 +139,11 @@
   cursor: pointer;
 }
 
+
+.hero-btn{
+  color: #10B981;
+}
+
 @media (max-width: 640px) {
   .provider-grid {
     grid-template-columns: 1fr;
