@@ -25,7 +25,7 @@
 <div class="profile-card">
   <div class="form-grid">
     <div class="field-group">
-      <span class="icon">👤</span>
+      <span class="icon"><img class="img-icon-perfil" src="/img/icon-perfil.svg"></span>
       <span class="field-value">{{ usuario.nome }}</span>
     </div>
 
@@ -36,17 +36,19 @@
     </div>
 
     <div class="field-group">
-      <span class="icon">✉️</span>
+      <span class="icon"><img class="img-icon-perfil" src="/img/email.svg"></span>
       <span class="field-value">{{ usuario.email }}</span>
     </div>
 
     <div class="field-group">
-      <span class="icon">📱</span>
+      <span class="icon-img">
+        <img class="img-icon-perfil" src='/img/telefone.svg'>
+      </span>
       <span class="field-value">{{ usuario.telefone }}</span>
     </div>
 
     <div class="field-group full-width">
-      <span class="icon">🪪</span>
+      <span class="icon"><img class="img-icon-perfil" src="/img/cpf-icon.svg"></span>
       <span class="field-value" [class.placeholder-text]="!usuario.cpf">
         {{ usuario.cpf || 'Adicionar CPF' }}
       </span>

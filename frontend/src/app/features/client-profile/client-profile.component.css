@@ -107,11 +107,12 @@
 .field-group {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  border-bottom: 1px solid #111; /* Linha de baixo */
+  border-bottom: 1px solid #111; 
   padding-bottom: 6px;
-  width: 100%; /* Faz a linha ocupar a coluna do grid */
+  width: 100%; 
   max-width: 360px;
+  align-items: center;
+  gap: 10px;
 }
 
 .field-group.full-width {
@@ -137,8 +138,14 @@
 
 .icon {
   font-size: 1.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
-
+.img-icon-perfil{
+   width: 1.4rem;
+  height: 1.4rem;
+}
 /* Modal Overlay e Animação */
 .modal-overlay {
   position: fixed;
