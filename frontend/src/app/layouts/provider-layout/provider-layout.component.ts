@@ -57,7 +57,18 @@ export class ProviderLayout  implements OnInit{
   }
 
   closeTopbarMenus(): void {
-  this.notificationsOpen = false;
+    this.notificationsOpen = false;
+  }
+
+  openProfile(): void {
+    this.profileMenuOpen = false;
+    void this.router.navigate(['/perfil']);
+  }
+
+  switchAccount(): void {
+    this.profileMenuOpen = false;
+    this.auth.logout();
+    void this.router.navigate(['/login']);
   }
 
   @HostListener('document:click')
@@ -69,5 +80,13 @@ export class ProviderLayout  implements OnInit{
   logout(): void {
     this.auth.logout();
     void this.router.navigate(['/login']);
+  }
+
+  openSupport(): void {
+    void this.router.navigate(['/suporte-prestador']);
+  }
+
+  openSettings(): void {
+    void this.router.navigate(['/configuracoes-prestador']);
   }
 }
