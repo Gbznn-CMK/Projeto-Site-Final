@@ -32,16 +32,20 @@
           ></a
         >
         <a class="nav-item" routerLink="/cadastro-loja" routerLinkActive="active"
-          ><img class="nav-icon" src="/img/configuracoes.png" alt="" /><span class="label"
+          ><img class="nav-icon" src="/img/minha_loja_branca.png" alt="" /><span class="label"
             >Minha loja</span
+          ></a
+        ><a class="nav-item" routerLink="/financeiro" routerLinkActive="active"
+          ><img class="nav-icon" src="/img/fincance_branco.png" alt="" /><span class="label"
+            >Financeiro</span
           ></a
         >
       </div>
       <div class="nav-group">
         <div class="nav-label">SUPORTE</div>
-        <a class="nav-item" routerLink="/suporte"
+        <a class="nav-item" routerLink="/suporte-prestador" routerLinkActive="active" (click)="openSupport()"
           ><img class="nav-icon" src="/img/SAC.png" alt="" /><span class="label">SAC</span></a
-        ><a class="nav-item" routerLink="/configuracoes"
+        ><a class="nav-item" routerLink="/configuracoes-prestador" routerLinkActive="active" (click)="openSettings()"
           ><img class="nav-icon" src="/img/configuracoes.png" alt="" /><span class="label"
             >Configurações</span
           ></a
@@ -66,33 +70,63 @@
           type="button"
           class="profile-menu-btn"
           title="Menu do perfil"
-          (click)="toggleProfileMenu()"
+          (click)="toggleProfileMenu(); $event.stopPropagation()"
         >
           <img src="/img/menu-pontos-vertical.png" alt="" />
         </button>
       </div>
       @if (profileMenuOpen) {
-        <div class="profile-popover">
+        <div class="profile-popover" (click)="$event.stopPropagation()">
           <strong>{{ userName }}</strong
-          ><span>Perfil do prestador</span
-          ><button type="button" (click)="logout()">Sair da conta</button>
+          ><span>Perfil do prestador</span>
+          <button type="button" class="perfil-btn" (click)="openProfile()">Acessar perfil</button>
+          <button type="button" class="troca-btn" (click)="switchAccount()">Trocar de conta</button>
+          <button type="button" class="logout-btn" (click)="logout()">Sair da conta</button>
         </div>
       }
-      <button type="button" class="logout-btn-full" (click)="logout()">
-        <img src="/img/saida.png" alt="" class="logout-icon" /><span class="label">Sair</span>
-      </button>
     </div>
   </aside>
   <main class="main" [class.collapsed]="collapsed">
     <header class="topbar">
-      <strong>Painel do prestador</strong><span class="topbar-spacer"></span
-      ><a class="topbar-avatar" routerLink="/perfil">
-        @if (userPhoto) {
-          <img [src]="userPhoto" alt="" />
-        } @else {
-          {{ userInitial }}
+      <strong>Painel do prestador</strong><span class="topbar-spacer"></span>
+      <div class="topbar-actions">
+        <button
+          type="button"
+          class="notification-btn"
+          title="Notificações"
+          [attr.aria-expanded]="notificationsOpen"
+          (click)="toggleNotifications(); $event.stopPropagation()"
+        >
+          <img class="bell-icon" src="/img/sino.png" alt="Notificações" aria-hidden="true" />
+          @if (notificationCount > 0) {
+            <span class="notification-badge">{{ notificationCount }}</span>
+          }
+        </button>
+        @if (notificationsOpen) {
+          <div class="notification-menu" (click)="$event.stopPropagation()">
+            <div class="notification-menu-header">
+              <strong>Notificações</strong>
+              @if (notificationCount > 0) {
+                <span>{{ notificationCount }} novas</span>
+              }
+            </div>
+            @if (notificacoes.length > 0) {
+              @for (notificacao of notificacoes; track notificacao.id) {
+                <a
+                  class="notification-item"
+                  [routerLink]="notificacao.link"
+                  (click)="closeTopbarMenus()"
+                >
+                  <strong>{{ notificacao.titulo }}</strong>
+                  <span>{{ notificacao.mensagem }}</span>
+                </a>
+              }
+            } @else {
+              <p class="notification-empty">Você não tem novas notificações.</p>
+            }
+          </div>
         }
-      </a>
+      </div>
     </header>
     <section class="content"><router-outlet /></section>
   </main>

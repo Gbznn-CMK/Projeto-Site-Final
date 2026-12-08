@@ -2,3 +2,85 @@
 .provider-shell {
   min-height: 100vh;
 }
+
+.provider-app .page-actions {
+  gap: 18px;
+}
+
+.profile-popover {
+  bottom: 82px;
+  display: grid;
+  gap: 6px;
+}
+.profile-popover strong,
+.profile-popover span {
+  display: block;
+}
+.profile-popover span {
+  margin: 2px 0 6px;
+}
+.profile-popover button {
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-900);
+  cursor: pointer;
+}
+.profile-popover .perfil-btn:hover {
+  background: var(--color-success);
+  color: #fff;
+}
+.profile-popover .troca-btn:hover {
+  background: var(--color-primary);
+  color: #fff;
+}
+.profile-popover .logout-btn:hover {
+  background: #e71c1c;
+  color: #fff;
+}
+
+.sidebar.collapsed .brand-name,
+.sidebar.collapsed .nav-label,
+.sidebar.collapsed .nav-item .label,
+.sidebar.collapsed .profile-info {
+  display: none !important;
+}
+.sidebar.collapsed .sidebar-head,
+.sidebar.collapsed .nav-item,
+.sidebar.collapsed .profile-row {
+  justify-content: center;
+}
+.sidebar,
+.main {
+  transition: width 0.2s ease, margin-left 0.2s ease, opacity 0.2s ease;
+}
+.sidebar {
+  width: 252px;
+}
+.sidebar.collapsed {
+  width: 78px;
+}
+.sidebar.collapsed .profile-popover {
+  left: 88px;
+  right: auto;
+  bottom: 16px;
+  width: 220px;
+}
+.main {
+  margin-left: 252px;
+}
+.main.collapsed {
+  margin-left: 78px;
+}
+
+@media (max-width: 860px) {
+  .topbar {
+    padding: 0 16px;
+  }
+  .notification-menu {
+    right: 0;
+    width: min(320px, calc(100vw - 32px));
+  }
+}
