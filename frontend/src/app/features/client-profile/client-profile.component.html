@@ -1,140 +1,168 @@
-<!-- Cabeçalho do Perfil -->
-<div class="profile-header">
-  <div class="header-avatar" [class.has-photo]="usuario.foto">
-    @if (usuario.foto) {
-      <img [src]="usuario.foto" alt="Foto de perfil" />
-    } @else {
-    <svg class="avatar-icon" viewBox="0 0 24 24" fill="currentColor">
-      <path
-        d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"
+<main class="perfil">
+  <section class="card perfil-header">
+    <div class="avatar">
+      <img
+        class="avatar-foto"
+        [class.avatar-foto-personalizada]="!!usuario.foto"
+        [src]="usuario.foto || '/img/icon-perfil.svg'"
+        alt="Foto de perfil"
       />
-    </svg>
-    }
-  </div>
-  <div class="header-welcome">
-    <h2>Olá, Bem-vindo(a) {{ usuario.nome }}</h2>
-    <h3>{{ usuario.sobrenome || ' Complete seu perfil' }}</h3>
-  </div>
-
-  <button class="btn-edit-profile" (click)="abrirModal()" title="Editar dados do perfil">
-    ✏️ Editar Perfil
-  </button>
-</div>
-
-<!-- Cartão de Informações -->
-<div class="profile-card">
-  <div class="form-grid">
-    <div class="field-group">
-      <span class="icon"><img class="img-icon-perfil" src="/img/icon-perfil.svg"></span>
-      <span class="field-value">{{ usuario.nome }}</span>
+      <input
+        #fotoInput
+        class="foto-input"
+        type="file"
+        accept="image/*"
+        (change)="selecionarFoto($event)"
+      />
+      <button
+        class="avatar-edit"
+        type="button"
+        aria-label="Alterar foto"
+        (click)="fotoInput.click()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z" />
+        </svg>
+      </button>
     </div>
 
-    <div class="field-group">
-      <span class="field-value" [class.placeholder-text]="!usuario.sobrenome">
-        {{ usuario.sobrenome || 'Adicionar sobrenome' }}
-      </span>
-    </div>
+    <div class="perfil-info">
+      <h1>Olá, Bem-vindo(a) {{ userName }}</h1>
+      <p class="subtitulo">Aqui está um resumo da sua conta.</p>
 
-    <div class="field-group">
-      <span class="icon"><img class="img-icon-perfil" src="/img/email.svg"></span>
-      <span class="field-value">{{ usuario.email }}</span>
-    </div>
+      <div class="contato">
+        <div class="contato-item">
+          <img class="img-perfil" src="/img/email.svg" alt="" />
+          <span class="letra-perfil">{{ usuario.email }}</span>
+        </div>
 
-    <div class="field-group">
-      <span class="icon-img">
-        <img class="img-icon-perfil" src='/img/telefone.svg'>
-      </span>
-      <span class="field-value">{{ usuario.telefone }}</span>
-    </div>
+        <div class="contato-item">
+          <img class="img-perfil" src="/img/telefone.svg" alt="" />
+          <span class="letra-perfil">{{ usuario.telefone || 'Telefone não informado' }}</span>
+        </div>
 
-    <div class="field-group full-width">
-      <span class="icon"><img class="img-icon-perfil" src="/img/cpf-icon.svg"></span>
-      <span class="field-value" [class.placeholder-text]="!usuario.cpf">
-        {{ usuario.cpf || 'Adicionar CPF' }}
-      </span>
+        <button class="btn-editar" type="button" (click)="abrirModal()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z" />
+          </svg>
+          Editar Perfil
+        </button>
+      </div>
     </div>
-  </div>
-</div>
+  </section>
 
-<!-- Modal / Popup -->
-@if (modalAberta) {
-  <div class="modal-overlay" (click)="fecharModal()">
-    <div class="modal-content" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3>Editar Informações</h3>
-        <button class="close-btn" (click)="fecharModal()">&times;</button>
+  <section class="card agendamentos">
+    <header class="secao-titulo">
+      <h2>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4.5" width="18" height="16.5" rx="2" />
+          <path d="M3 9.5h18M8 3v4M16 3v4M7.5 13h2M11 13h2M14.5 13h2M7.5 17h2M11 17h2M14.5 17h2" />
+        </svg>
+        Próximos Agendamentos
+      </h2>
+      <a href="/agendamentos" class="ver-todos">
+        Ver todos
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      </a>
+    </header>
+
+    <article class="agendamento">
+      <img class="agendamento-img" src="/img/agendamento.png" alt="Manutenção hidráulica" />
+      <div class="agendamento-info">
+        <h3>Manutenção Hidráulica</h3>
+        <p>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="4.5" width="18" height="16.5" rx="2" />
+            <path d="M3 9.5h18M8 3v4M16 3v4" />
+          </svg>
+          10 de Dezembro, às 14h
+        </p>
+        <p>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+          </svg>
+          Carlos Mendes
+        </p>
       </div>
 
+      <span class="status">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="11" fill="currentColor" stroke="none" />
+          <path d="m7 12.5 3.2 3.2L17 9" stroke="#fff" />
+        </svg>
+        Confirmado
+      </span>
+    </article>
+  </section>
+
+  <div class="atalhos">
+    <a href="/favoritos" class="card atalho">
+      <span class="atalho-icone">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-8-4.8-8-11A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8 2.7c0 6.2-8 11-8 11z" /></svg>
+      </span>
+      <span class="atalho-texto">
+        <strong>Meus Favoritos</strong>
+        <span>Acesse rapidamente seus serviços favoritos.</span>
+      </span>
+      <svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+    </a>
+
+    <a href="/configuracoes" class="card atalho">
+      <span class="atalho-icone">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15zM10 21h4" /></svg>
+      </span>
+      <span class="atalho-texto">
+        <strong>Notificações</strong>
+        <span>Fique por dentro de novidades e atualizações.</span>
+      </span>
+      <svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+    </a>
+  </div>
+
+  <div class="seguranca">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z" fill="currentColor" stroke="none" />
+      <path d="m8.2 12 2.8 2.8 5-5.3" stroke="#fff" />
+    </svg>
+    Seus dados estão seguros conosco!
+  </div>
+</main>
+
+@if (modalAberta) {
+  <div class="modal-backdrop" (click)="fecharModal()">
+    <section class="modal-perfil" role="dialog" aria-modal="true" aria-label="Editar perfil" (click)="$event.stopPropagation()">
+      <header>
+        <h2>Editar perfil</h2>
+        <button type="button" class="modal-fechar" (click)="fecharModal()" aria-label="Fechar">×</button>
+      </header>
+
       <form (ngSubmit)="salvarPerfil()">
-        <div class="photo-editor">
-          <div class="modal-avatar" [class.has-photo]="dadosEdicao.foto">
-            @if (dadosEdicao.foto) {
-              <img [src]="dadosEdicao.foto" alt="Prévia da foto de perfil" />
-            } @else {
-              <span aria-hidden="true">👤</span>
-            }
-          </div>
-          <label class="photo-upload">
-            Alterar foto
-            <input type="file" accept="image/*" (change)="selecionarFoto($event)" />
+        <div class="form-grid">
+          <label>Nome
+            <input type="text" [(ngModel)]="dadosEdicao.nome" name="nome" />
+          </label>
+          <label>Sobrenome
+            <input type="text" [(ngModel)]="dadosEdicao.sobrenome" name="sobrenome" />
+          </label>
+          <label>E-mail
+            <input type="email" [(ngModel)]="dadosEdicao.email" name="email" />
+          </label>
+          <label>Telefone
+            <input type="tel" [value]="dadosEdicao.telefone" name="telefone" (input)="formatarTelefone($event)" />
           </label>
         </div>
 
-        <div class="input-group">
-          <label for="nome">Nome</label>
-          <input id="nome" type="text" [(ngModel)]="dadosEdicao.nome" name="nome" required />
-        </div>
+        @if (mensagem) { <p class="mensagem">{{ mensagem }}</p> }
 
-        <div class="input-group">
-          <label for="sobrenome">Sobrenome</label>
-          <input
-            id="sobrenome"
-            type="text"
-            [(ngModel)]="dadosEdicao.sobrenome"
-            name="sobrenome"
-            placeholder="Ex: Todynho"
-          />
-        </div>
-
-        <div class="input-group">
-          <label for="email">E-mail</label>
-          <input id="email" type="email" [(ngModel)]="dadosEdicao.email" name="email" />
-        </div>
-
-        <div class="input-group">
-          <label for="telefone">Telefone / Celular</label>
-          <input
-            id="telefone"
-            type="text"
-            [(ngModel)]="dadosEdicao.telefone"
-            (input)="formatarTelefone($event)"
-            name="telefone"
-            placeholder="(21) 99999-9999"
-          />
-        </div>
-
-        <div class="input-group">
-          <label for="cpf">CPF</label>
-          <input
-            id="cpf"
-            type="text"
-            [(ngModel)]="dadosEdicao.cpf"
-            (input)="formatarCPF($event)"
-            name="cpf"
-            placeholder="000.000.000-00"
-          />
-        </div>
-
-        <div class="modal-actions">
-          <button type="button" class="btn-cancel" (click)="fecharModal()">Cancelar</button>
-          <button type="submit" class="btn-save" [disabled]="salvando">
-            {{ salvando ? 'Salvando...' : 'Salvar Alterações' }}
+        <div class="modal-acoes">
+          <button type="button" class="btn-cancelar" (click)="fecharModal()">Cancelar</button>
+          <button type="submit" class="btn-salvar" [disabled]="salvando">
+            {{ salvando ? 'Salvando...' : 'Salvar alterações' }}
           </button>
         </div>
-        @if (mensagem) {
-          <p class="form-message" role="alert">{{ mensagem }}</p>
-        }
       </form>
-    </div>
+    </section>
   </div>
 }
+
