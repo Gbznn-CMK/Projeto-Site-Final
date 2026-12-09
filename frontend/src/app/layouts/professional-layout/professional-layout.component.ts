@@ -92,6 +92,14 @@ export class ProfessionalLayout implements OnInit {
     void this.router.navigate(['/perfil-profissional']);
   }
 
+  openSupport(): void {
+    void this.router.navigate(['/suporte-profissional']);
+  }
+
+  openSettings(): void {
+    void this.router.navigate(['/configuracoes-profissional']);
+  }
+
   switchAccount(): void {
     this.profileMenuOpen = false;
     this.accountMenuOpen = true;
@@ -136,5 +144,15 @@ export class ProfessionalLayout implements OnInit {
   logout(): void {
     this.auth.logout();
     void this.router.navigate(['/login']);
+  }
+
+  accountTypeLabel(account: Usuario): string {
+    const labels: Record<Usuario['tipo'], string> = {
+      cliente: 'Cliente',
+      prestador: 'Prestador',
+      profissional: 'Profissional',
+      admin: 'Administrador',
+    };
+    return labels[account.tipo];
   }
 }

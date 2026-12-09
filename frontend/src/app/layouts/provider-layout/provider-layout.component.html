@@ -55,7 +55,7 @@
     <div class="sidebar-spacer"></div>
     <div class="sidebar-profile">
       <div class="profile-row">
-        <a class="avatar" routerLink="/perfil">
+        <a class="avatar" routerLink="/perfil-prestador">
           @if (userPhoto) {
             <img [src]="userPhoto" alt="" />
           } @else {
@@ -130,4 +130,22 @@
     </header>
     <section class="content"><router-outlet /></section>
   </main>
+  @if (accountMenuOpen) {
+    <div class="account-switcher" (click)="$event.stopPropagation()">
+      <div class="account-switcher-header">
+        <strong>Trocar de conta</strong>
+        <button type="button" class="account-close" title="Fechar" (click)="accountMenuOpen = false">×</button>
+      </div>
+      @for (account of savedAccounts; track account.id) {
+        <button type="button" class="account-option" [class.active]="account.id === currentUserId" (click)="selectAccount(account)">
+          <span class="account-avatar">
+            @if (account.foto) { <img [src]="account.foto" alt="" /> } @else { {{ account.nome.charAt(0).toUpperCase() }} }
+          </span>
+          <span class="account-info"><strong>{{ account.nome }}</strong><small>{{ account.email }} · {{ accountTypeLabel(account) }}</small></span>
+          @if (account.id === currentUserId) { <span class="active-account">Atual</span> }
+        </button>
+      }
+      <button type="button" class="add-account-btn" (click)="addAccount()"><span class="add-account-icon">+</span><span>Adicionar conta</span></button>
+    </div>
+  }
 </div>

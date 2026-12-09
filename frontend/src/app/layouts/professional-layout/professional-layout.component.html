@@ -28,10 +28,10 @@
       </div>
       <div class="nav-group">
         <div class="nav-label">SUPORTE</div>
-        <a class="nav-item" routerLink="/suporte">
+        <a class="nav-item" routerLink="/suporte-profissional" routerLinkActive="active" (click)="openSupport()">
           <img class="nav-icon" src="/img/SAC.png" alt="" /><span class="label">SAC</span>
         </a>
-        <a class="nav-item" routerLink="/configuracoes">
+        <a class="nav-item" routerLink="/configuracoes-profissional" routerLinkActive="active" (click)="openSettings()">
           <img class="nav-icon" src="/img/configuracoes.png" alt="" /><span class="label">Configurações</span>
         </a>
       </div>
@@ -63,6 +63,44 @@
       }
     </div>
   </aside>
+
+  @if (accountMenuOpen) {
+    <div class="account-switcher" (click)="$event.stopPropagation()">
+      <div class="account-switcher-header">
+        <strong>Trocar de conta</strong>
+        <button type="button" class="account-close" title="Fechar" (click)="accountMenuOpen = false">×</button>
+      </div>
+
+      @for (account of savedAccounts; track account.id) {
+        <button
+          type="button"
+          class="account-option"
+          [class.active]="account.id === currentUserId"
+          (click)="selectAccount(account)"
+        >
+          <span class="account-avatar">
+            @if (account.foto) {
+              <img [src]="account.foto" alt="" />
+            } @else {
+              {{ account.nome.charAt(0).toUpperCase() }}
+            }
+          </span>
+          <span class="account-info">
+            <strong>{{ account.nome }}</strong>
+            <small>{{ account.email }} · {{ accountTypeLabel(account) }}</small>
+          </span>
+          @if (account.id === currentUserId) {
+            <span class="active-account">Atual</span>
+          }
+        </button>
+      }
+
+      <button type="button" class="add-account-btn" (click)="addAccount()">
+        <span class="add-account-icon">+</span>
+        <span>Adicionar conta</span>
+      </button>
+    </div>
+  }
 
   <main class="main" [class.collapsed]="collapsed">
     <header class="topbar">
