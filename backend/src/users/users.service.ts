@@ -1,6 +1,11 @@
-import { Injectable, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  ConflictException,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 
 import { User, UserDocument } from './schemas/users.schema.js';
@@ -12,6 +17,10 @@ export class UsersService {
     @InjectModel(User.name)
     private userModel: Model<UserDocument>,
   ) {}
+  private removerSenha(usuario: UserDocument) {
+    const { senhaHash: _, ...usuarioSeguro } = usuario.toObject();
+    return usuarioSeguro;
+  }
 
   async create(createUserDto: CreateUserDto) {
     const usuarioExistente = await this.userModel.findOne({
@@ -28,7 +37,25 @@ export class UsersService {
       senhaHash,
     });
 
-    const { senhaHash: _, ...usuarioSemSenha } = usuario.toObject();
-    return usuarioSemSenha;
+    return this.removerSenha(usuario);
+  }
+  async findAll() {
+  const usuarios = await this.userModel.find().exec();
+
+  return usuarios.map((usuario) => this.removerSenha(usuario));
+}
+  
+  async findOne(id: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('ID de usuário inválido.');
+    }
+    const usuario = await this.userModel
+      .findById(id)
+      .select('-senhaHash')
+      .exec();
+    if (!usuario) {
+      throw new NotFoundException('Usuário não encontrado.');
+    }
+    return this.removerSenha(usuario);
   }
 }

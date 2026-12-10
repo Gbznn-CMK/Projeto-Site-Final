@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, BadRequestException, NotFoundException } from '@nestjs/common';
 import { getModelToken } from '@nestjs/mongoose';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import * as bcrypt from 'bcrypt';
@@ -13,6 +13,8 @@ describe('UsersService', () => {
 
   const mockUserModel = {
     findOne: vi.fn(),
+    find: vi.fn(),
+    findById: vi.fn(),
     create: vi.fn(),
   };
 
@@ -108,5 +110,68 @@ describe('UsersService', () => {
     );
 
     expect(mockUserModel.create).not.toHaveBeenCalled();
+  });
+  it('should return all users without passwords', async () => {
+    const usuarios = [
+      {
+        toObject: () => ({
+          _id: '123',
+          nome: 'João',
+          email: 'joao@example.com',
+          senhaHash: 'hash123',
+        }),
+      },
+      {
+        toObject: () => ({
+          _id: '456',
+          nome: 'Maria',
+          email: 'maria@example.com',
+          senhaHash: 'hash456',
+        }),
+      },
+    ];
+
+    mockUserModel.find.mockReturnValue({
+      exec: vi.fn().mockResolvedValue(usuarios),
+    });
+
+    const resultado = await service.findAll();
+
+    expect(resultado).toHaveLength(2);
+    expect(resultado[0]).not.toHaveProperty('senhaHash');
+    expect(resultado[1]).not.toHaveProperty('senhaHash');
+  });
+  it('should return a user by ID without password', async () => {
+    const usuario = {
+      toObject: () => ({
+        _id: '123456789012345678901234',
+        nome: 'João',
+        email: 'joao@example.com',
+        senhaHash: 'hash123',
+      }),
+    };
+    mockUserModel.findById.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      exec: vi.fn().mockResolvedValue(usuario),
+    });
+
+    const resultado = await service.findOne('123456789012345678901234');
+
+    expect(resultado).toHaveProperty('nome', 'João');
+    expect(resultado).not.toHaveProperty('senhaHash');
+  });
+  it('should reject an invalid user ID', async () => {
+    await expect(service.findOne('123')).rejects.toThrow(BadRequestException);
+  });
+
+  it('should reject when user is not found', async () => {
+    mockUserModel.findById.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      exec: vi.fn().mockResolvedValue(null),
+    });
+
+    await expect(service.findOne('123456789012345678901234')).rejects.toThrow(
+      NotFoundException,
+    );
   });
 });
