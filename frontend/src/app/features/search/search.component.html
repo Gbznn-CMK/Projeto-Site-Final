@@ -4,7 +4,7 @@
 </div>
 
 <div class="search-bar">
-  <img class="search-icon" src="/img/procurar.png" alt="" aria-hidden="true" />
+  <span class="search-icon">🔍</span>
   <input type="text" placeholder="Pesquisar prestadores, serviços..." [(ngModel)]="termoBusca" />
   @if (termoBusca) {
     <button class="clear-btn" (click)="termoBusca = ''">&times;</button>
@@ -31,8 +31,7 @@
     <option value="maior-preco">Maior preço</option>
   </select>
   <button type="button" class="chip location-button" (click)="buscarProximos()">
-    <img class="location-icon" src="/img/pino-de-localizacao.png" alt="" aria-hidden="true" />
-    Mais próximos
+    📍 Mais próximos
   </button>
 </div>
 @if (locationMessage) {
