@@ -1,30 +1,136 @@
 <section class="settings-page">
   <header class="page-heading">
-    <div>
-      <p class="eyebrow">Sua conta</p>
-      <h1>Configurações</h1>
-      <p class="subtitle">Mantenha seus dados pessoais atualizados.</p>
-    </div>
+    <p class="eyebrow">Sua conta</p>
+    <h1>Configurações</h1>
   </header>
-  <form class="settings-card" (ngSubmit)="save()" #settingsForm="ngForm">
-    <h2>Dados pessoais</h2>
-    <label class="field"
-      ><span>Nome completo</span><input name="nome" [(ngModel)]="draft.nome" required /></label
-    ><label class="field"
-      ><span>E-mail</span
-      ><input type="email" name="email" [(ngModel)]="draft.email" required /></label
-    ><label class="field"
-      ><span>Telefone</span><input type="tel" name="telefone" [(ngModel)]="draft.telefone" required
-    /></label>
-    <div class="account-info">
-      <span>Tipo de conta</span><strong>{{ getTypeLabel() }}</strong>
-    </div>
-    <p class="error-message" *ngIf="errorMessage">{{ errorMessage }}</p>
-    <p class="success-message" *ngIf="successMessage">{{ successMessage }}</p>
-    <div class="form-actions">
-      <button class="btn btn-primary" type="submit" [disabled]="settingsForm.invalid || saving">
-        {{ saving ? 'Salvando...' : 'Salvar alterações' }}
+
+  <div class="settings-panel">
+    <nav class="settings-tabs" aria-label="Categorias de configuração">
+      <button
+        *ngFor="let section of sections"
+        type="button"
+        class="settings-tab"
+        [class.active]="activeSection === section.id"
+        [attr.aria-selected]="activeSection === section.id"
+        role="tab"
+        (click)="setSection(section.id)"
+      >
+        {{ section.label }}
       </button>
+    </nav>
+
+    <div class="settings-content">
+      <form *ngIf="activeSection === 'conta'" class="settings-section" (ngSubmit)="save()" #settingsForm="ngForm">
+        <div class="section-heading">
+          <h2>Dados pessoais</h2>
+          <p>Mantenha suas informações de contato atualizadas.</p>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Nome completo</span>
+            <input name="nome" [(ngModel)]="draft.nome" required />
+          </label>
+          <label class="field">
+            <span>E-mail</span>
+            <input type="email" name="email" [(ngModel)]="draft.email" required />
+          </label>
+          <label class="field">
+            <span>Telefone</span>
+            <input type="tel" name="telefone" [(ngModel)]="draft.telefone" required />
+          </label>
+          <div class="account-info">
+            <span>Tipo de conta</span>
+            <strong>{{ getTypeLabel() }}</strong>
+          </div>
+        </div>
+
+        <p class="error-message" *ngIf="errorMessage">{{ errorMessage }}</p>
+        <p class="success-message" *ngIf="successMessage">{{ successMessage }}</p>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" [disabled]="settingsForm.invalid || saving">
+            {{ saving ? 'Salvando...' : 'Salvar alterações' }}
+          </button>
+        </div>
+      </form>
+
+      <section *ngIf="activeSection === 'seguranca'" class="settings-section">
+        <div class="section-heading">
+          <h2>Segurança</h2>
+          <p>Proteja sua conta e gerencie seu acesso.</p>
+        </div>
+        <div class="form-grid">
+          <label class="field"><span>Senha atual</span><input type="password" placeholder="Digite sua senha atual" /></label>
+          <label class="field"><span>Nova senha</span><input type="password" placeholder="Mínimo de 8 caracteres" /></label>
+        </div>
+        <div class="form-actions"><button type="button" class="btn btn-primary" (click)="showSavedMessage()">Atualizar senha</button></div>
+      </section>
+
+      <section *ngIf="activeSection === 'aparencia'" class="settings-section">
+        <div class="section-heading">
+          <h2>Aparência</h2>
+          <p>Escolha como a plataforma será exibida.</p>
+        </div>
+        <div class="option-cards">
+          <button type="button" class="option-card" [class.selected]="appearance === 'claro'" (click)="setAppearance('claro')">
+            <span class="theme-preview light-preview"></span><strong>Claro</strong>
+          </button>
+          <button type="button" class="option-card" [class.selected]="appearance === 'escuro'" (click)="setAppearance('escuro')">
+            <span class="theme-preview dark-preview"></span><strong>Escuro</strong>
+          </button>
+          <button type="button" class="option-card" [class.selected]="appearance === 'sistema'" (click)="setAppearance('sistema')">
+            <span class="theme-preview system-preview"></span><strong>Sistema</strong>
+          </button>
+        </div>
+        <div class="form-actions"><button type="button" class="btn btn-primary" (click)="saveAppearance()">Salvar aparência</button></div>
+      </section>
+
+      <section *ngIf="activeSection === 'notificacoes'" class="settings-section">
+        <div class="section-heading">
+          <h2>Notificações</h2>
+          <p>Defina quais avisos deseja receber.</p>
+        </div>
+        <div class="setting-list">
+          <label class="setting-row"><span><strong>Agendamentos</strong><small>Confirmações, alterações e lembretes</small></span><input type="checkbox" [(ngModel)]="notifications.agendamentos" name="agendamentos" /></label>
+          <label class="setting-row"><span><strong>Mensagens</strong><small>Novas mensagens e respostas</small></span><input type="checkbox" [(ngModel)]="notifications.mensagens" name="mensagens" /></label>
+          <label class="setting-row"><span><strong>Promoções</strong><small>Novidades e ofertas especiais</small></span><input type="checkbox" [(ngModel)]="notifications.promocoes" name="promocoes" /></label>
+        </div>
+        <div class="form-actions"><button type="button" class="btn btn-primary" (click)="showSavedMessage()">Salvar preferências</button></div>
+      </section>
+
+      <section *ngIf="activeSection === 'site'" class="settings-section">
+        <div class="section-heading">
+          <h2>Site e domínio</h2>
+          <p>Personalize o endereço público do seu estabelecimento.</p>
+        </div>
+        <div class="form-grid">
+          <label class="field"><span>Nome do site</span><input value="Meu estabelecimento" /></label>
+          <label class="field"><span>Domínio personalizado</span><input value="meuestabelecimento.com.br" /></label>
+        </div>
+        <div class="form-actions"><button type="button" class="btn btn-primary" (click)="showSavedMessage()">Salvar informações</button></div>
+      </section>
+
+      <section *ngIf="activeSection === 'plano'" class="settings-section">
+        <div class="section-heading"><h2>Plano e cobrança</h2><p>Veja seu plano atual e os próximos pagamentos.</p></div>
+        <div class="plan-card">
+          <div><span>Plano atual</span><strong>Plano Profissional</strong></div>
+          <div><span>Próxima cobrança</span><strong>R$ 49,90</strong></div>
+        </div>
+        <div class="form-actions"><button type="button" class="btn btn-primary">Gerenciar assinatura</button></div>
+      </section>
+
+      <section *ngIf="activeSection === 'privacidade'" class="settings-section">
+        <div class="section-heading"><h2>Privacidade</h2><p>Controle como seus dados e perfil são usados.</p></div>
+        <div class="setting-list">
+          <label class="setting-row"><span><strong>Perfil público</strong><small>Permitir que outras pessoas encontrem seu perfil</small></span><input type="checkbox" [(ngModel)]="privacy.perfilPublico" name="perfilPublico" /></label>
+          <label class="setting-row"><span><strong>Histórico de atividade</strong><small>Exibir sua atividade recente no perfil</small></span><input type="checkbox" [(ngModel)]="privacy.atividade" name="atividade" /></label>
+          <label class="setting-row"><span><strong>Dados para marketing</strong><small>Autorizar recomendações personalizadas</small></span><input type="checkbox" [(ngModel)]="privacy.dadosMarketing" name="dadosMarketing" /></label>
+        </div>
+        <div class="form-actions"><button type="button" class="btn btn-primary" (click)="showSavedMessage()">Salvar privacidade</button></div>
+      </section>
+
+      <p class="success-message panel-message" *ngIf="activeSection !== 'conta' && successMessage">{{ successMessage }}</p>
     </div>
-  </form>
+  </div>
 </section>
