@@ -50,7 +50,12 @@ export class SettingsComponent implements OnInit, OnDestroy {
 
     this.authService.getCurrentUser().subscribe((user) => {
       this.currentUser = user || undefined;
-      if (user) this.draft = { ...user };
+      if (user) {
+        this.draft = { ...user };
+        this.sections = this.sections.filter((section) =>
+          !(user.tipo === 'cliente' && section.id === 'plano'),
+        );
+      }
     });
   }
 

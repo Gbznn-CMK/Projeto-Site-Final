@@ -10,6 +10,25 @@
   box-shadow: var(--shadow-sm);
 }
 
+/* Garante contraste real em todos os elementos do calendário no tema escuro */
+:root[data-theme='escuro'] .calendar {
+  background: var(--color-neutral-100) !important;
+  border-color: var(--color-neutral-300) !important;
+}
+
+:root[data-theme='escuro'] .calendar-toolbar,
+:root[data-theme='escuro'] .calendar-weekdays {
+  background: var(--color-neutral-100) !important;
+  border-color: var(--color-neutral-300) !important;
+}
+
+:root[data-theme='escuro'] .calendar-heading h2,
+:root[data-theme='escuro'] .calendar-heading span,
+:root[data-theme='escuro'] .calendar-weekdays span,
+:root[data-theme='escuro'] .calendar-day time {
+  color: var(--color-neutral-900) !important;
+}
+
 .calendar-toolbar {
   display: flex;
   align-items: center;
@@ -48,6 +67,14 @@
   border: 1px solid var(--color-neutral-300);
   background: #fff;
   color: var(--color-neutral-700);
+}
+
+/* Corrige o contraste do botão de hoje e do botão de ícone no tema escuro */
+:root[data-theme='escuro'] .today-button,
+:root[data-theme='escuro'] .icon-button {
+  background: var(--color-neutral-200) !important;
+  border-color: var(--color-neutral-400) !important;
+  color: var(--color-neutral-900) !important;
 }
 
 .today-button {
@@ -99,6 +126,12 @@
   background: #fff;
 }
 
+/* Corrige a cor de fundo e a borda das células do calendário no tema escuro */
+:root[data-theme='escuro'] .calendar-day {
+  background: var(--color-neutral-100) !important;
+  border-color: var(--color-neutral-300) !important;
+}
+
 .calendar-day:nth-child(7n) {
   border-right: 0;
 }
@@ -110,6 +143,15 @@
 .calendar-day.outside-month {
   background: var(--color-neutral-50);
   color: var(--color-neutral-400);
+}
+
+/* Corrige a cor das células fora do mês no tema escuro */
+:root[data-theme='escuro'] .calendar-day.outside-month {
+  background: var(--color-neutral-50) !important;
+}
+
+:root[data-theme='escuro'] .calendar-day.outside-month time {
+  color: var(--color-neutral-500) !important;
 }
 
 .calendar-day time {
@@ -145,6 +187,12 @@
   line-height: 1.25;
 }
 
+/* Corrige a cor dos eventos no tema escuro */
+:root[data-theme='escuro'] .calendar-event {
+  background: #26324a !important;
+  color: var(--color-neutral-900) !important;
+}
+
 .calendar-event strong,
 .calendar-event span {
   display: block;
@@ -161,6 +209,11 @@
   margin-top: 2px;
   color: var(--color-neutral-600);
   font-size: 9px;
+}
+
+/* Corrige a cor do texto dos eventos no tema escuro */
+:root[data-theme='escuro'] .calendar-event span {
+  color: var(--color-neutral-600) !important;
 }
 
 .calendar-event.status-confirmado {
@@ -182,6 +235,15 @@
   border-color: var(--color-danger);
   background: #fff1f0;
   text-decoration: line-through;
+}
+
+/* Dark theme */
+:root[data-theme='escuro'] .calendar,
+:root[data-theme='escuro'] .calendar-weekdays,
+:root[data-theme='escuro'] .calendar-day,
+:root[data-theme='escuro'] .today-button,
+:root[data-theme='escuro'] .icon-button {
+  background: var(--surface-elevated);
 }
 
 @media (max-width: 700px) {

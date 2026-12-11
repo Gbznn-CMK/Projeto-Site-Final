@@ -46,15 +46,29 @@
         color: white;
       }
       .filters button {
+        min-height: 42px;
+        border-radius: 12px;
+        padding: 10px 16px;
+        font-weight: 700;
+        cursor: pointer;
+        transition:
+          transform 150ms ease,
+          box-shadow 150ms ease,
+          background-color 150ms ease,
+          border-color 150ms ease;
         background: white;
         border: 1px solid var(--color-neutral-300);
         color: var(--color-neutral-700);
         white-space: nowrap;
       }
+      .filters button:hover {
+        transform: translateY(-1px);
+      }
       .filters button.active {
         background: var(--color-primary);
         border-color: var(--color-primary);
         color: white;
+        box-shadow: 0 6px 14px rgba(36, 66, 143, 0.22);
       }
       .agenda-list {
         display: grid;
@@ -183,3 +197,50 @@
           justify-content: start;
         }
       }
+      /* Dark-theme agenda */
+:root[data-theme='escuro'] .subtitle,
+:root[data-theme='escuro'] .appointment-copy p,
+:root[data-theme='escuro'] .date-block span,
+:root[data-theme='escuro'] .empty-state,
+:root[data-theme='escuro'] .loading-state {
+  color: var(--color-neutral-600) !important;
+}
+
+:root[data-theme='escuro'] .filters button,
+:root[data-theme='escuro'] .date-navigation button {
+  background: var(--color-neutral-100) !important;
+  border-color: var(--color-neutral-300) !important;
+  color: var(--color-neutral-900) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+:root[data-theme='escuro'] .filters button.active,
+:root[data-theme='escuro'] .date-navigation button.active {
+  background: var(--color-primary) !important;
+  border-color: var(--color-primary-light) !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 18px rgba(36, 66, 143, 0.30);
+}
+
+:root[data-theme='escuro'] .agenda-item,
+:root[data-theme='escuro'] .edit-form {
+  background: var(--color-neutral-100) !important;
+  border-color: var(--color-neutral-300) !important;
+}
+
+:root[data-theme='escuro'] .date-block {
+  border-color: var(--color-neutral-300) !important;
+}
+
+:root[data-theme='escuro'] .edit-form input {
+  background: var(--color-neutral-200) !important;
+  border-color: var(--color-neutral-300) !important;
+  color: var(--color-neutral-900) !important;
+  color-scheme: dark;
+}
+
+:root[data-theme='escuro'] .appointment-actions .btn-secondary {
+  background: #26324a !important;
+  border: 1px solid #445068;
+  color: #f7f8fa !important;
+}

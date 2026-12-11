@@ -111,15 +111,6 @@
         <div class="form-actions"><button type="button" class="btn btn-primary" (click)="showSavedMessage()">Salvar informações</button></div>
       </section>
 
-      <section *ngIf="activeSection === 'plano'" class="settings-section">
-        <div class="section-heading"><h2>Plano e cobrança</h2><p>Veja seu plano atual e os próximos pagamentos.</p></div>
-        <div class="plan-card">
-          <div><span>Plano atual</span><strong>Plano Profissional</strong></div>
-          <div><span>Próxima cobrança</span><strong>R$ 49,90</strong></div>
-        </div>
-        <div class="form-actions"><button type="button" class="btn btn-primary">Gerenciar assinatura</button></div>
-      </section>
-
       <section *ngIf="activeSection === 'privacidade'" class="settings-section">
         <div class="section-heading"><h2>Privacidade</h2><p>Controle como seus dados e perfil são usados.</p></div>
         <div class="setting-list">

@@ -595,6 +595,162 @@ body,
   border-color: #ff6e6e !important;
 }
 
+/* Notification button and bell icon */
+:root[data-theme='escuro'] .notification-btn {
+  background: var(--color-neutral-100) !important;
+  border-color: var(--color-neutral-300) !important;
+}
+
+:root[data-theme='escuro'] .notification-btn:hover {
+  background: #20c78f !important;
+  border-color: #20c78f !important;
+}
+
+:root[data-theme='escuro'] .bell-icon {
+  filter: brightness(0) invert(1);
+}
+
+:root[data-theme='escuro'] .notification-badge {
+  border-color: var(--color-neutral-100) !important;
+}
+
+/* Dark theme: authoritative fixes for calendar and search */
+:root[data-theme='escuro'] .calendar,
+:root[data-theme='escuro'] .calendar-toolbar,
+:root[data-theme='escuro'] .calendar-weekdays,
+:root[data-theme='escuro'] .calendar-day,
+:root[data-theme='escuro'] .today-button,
+:root[data-theme='escuro'] .icon-button {
+  background: #172033 !important;
+  border-color: #30394a !important;
+  color: #f7f8fa !important;
+}
+
+:root[data-theme='escuro'] .calendar-day.outside-month {
+  background: #111827 !important;
+}
+
+:root[data-theme='escuro'] .calendar-heading h2,
+:root[data-theme='escuro'] .calendar-heading span,
+:root[data-theme='escuro'] .calendar-weekdays span,
+:root[data-theme='escuro'] .calendar-day time,
+:root[data-theme='escuro'] .calendar-day.outside-month time {
+  color: #f7f8fa !important;
+}
+
+:root[data-theme='escuro'] .calendar-day.outside-month time {
+  opacity: 0.55;
+}
+
+:root[data-theme='escuro'] .calendar-day.today time {
+  background: #1e3a8a !important;
+  color: #ffffff !important;
+}
+
+:root[data-theme='escuro'] .today-button:hover,
+:root[data-theme='escuro'] .icon-button:hover {
+  border-color: #68758a !important;
+  color: #ffffff !important;
+}
+
+:root[data-theme='escuro'] .search-bar {
+  background: #172033 !important;
+  border: 1px solid #445068 !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38) !important;
+}
+
+:root[data-theme='escuro'] .search-bar input {
+  background: transparent !important;
+  color: #f7f8fa !important;
+  -webkit-text-fill-color: #f7f8fa;
+}
+
+:root[data-theme='escuro'] .search-bar input::placeholder {
+  color: #9ba6b8 !important;
+  -webkit-text-fill-color: #9ba6b8;
+  opacity: 1;
+}
+
+:root[data-theme='escuro'] .search-icon {
+  filter: brightness(0) invert(1);
+  opacity: 0.9;
+}
+
+:root[data-theme='escuro'] .ordenacao-select,
+:root[data-theme='escuro'] .chip:not(.active),
+:root[data-theme='escuro'] .clear-btn {
+  background: #172033 !important;
+  border-color: #445068 !important;
+  color: #f7f8fa !important;
+}
+
+/* Dark-mode booking and provider-card corrections */
+:root[data-theme='escuro'] .booking-card,
+:root[data-theme='escuro'] .steps,
+:root[data-theme='escuro'] .summary,
+:root[data-theme='escuro'] .service-option,
+:root[data-theme='escuro'] .slot,
+:root[data-theme='escuro'] .provider-card {
+  background: #172033 !important;
+  border-color: #30394a !important;
+  color: #f7f8fa !important;
+}
+
+:root[data-theme='escuro'] .service-option:hover,
+:root[data-theme='escuro'] .service-option.selected {
+  background: #1d2a43 !important;
+}
+
+:root[data-theme='escuro'] .provider-card {
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32) !important;
+}
+
+:root[data-theme='escuro'] .provider-card .profile-btn {
+  background: #26324a !important;
+  color: #f7f8fa !important;
+  border: 1px solid #445068;
+}
+
+/* Provider registration and agenda dark fixes */
+:root[data-theme='escuro'] .store-registration,
+:root[data-theme='escuro'] .agenda-page {
+  color: #f7f8fa;
+}
+
+:root[data-theme='escuro'] .store-card,
+:root[data-theme='escuro'] .agenda-item,
+:root[data-theme='escuro'] .edit-form {
+  background: #172033 !important;
+  border-color: #30394a !important;
+}
+
+:root[data-theme='escuro'] .store-card input,
+:root[data-theme='escuro'] .store-card select,
+:root[data-theme='escuro'] .edit-form input {
+  background: #26324a !important;
+  border-color: #445068 !important;
+  color: #f7f8fa !important;
+}
+
+:root[data-theme='escuro'] .store-card input::placeholder,
+:root[data-theme='escuro'] .edit-form input::placeholder {
+  color: #9ba6b8 !important;
+}
+
+:root[data-theme='escuro'] .filters button,
+:root[data-theme='escuro'] .date-navigation button {
+  background: #26324a !important;
+  border-color: #445068 !important;
+  color: #f7f8fa !important;
+}
+
+:root[data-theme='escuro'] .filters button.active,
+:root[data-theme='escuro'] .date-navigation button.active {
+  background: #24428f !important;
+  border-color: #24428f !important;
+  color: #ffffff !important;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .grid-2,

@@ -165,3 +165,32 @@
     gap: 10px;
   }
 }
+
+:root[data-theme='escuro'] .provider-card {
+  background: #172033 !important;
+  border-color: #30394a !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+}
+
+:root[data-theme='escuro'] .provider-photo {
+  background: #111827 !important;
+}
+
+:root[data-theme='escuro'] .favorite-btn {
+  background: #26324a !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+}
+
+:root[data-theme='escuro'] .favorite-btn img {
+  filter: brightness(0) invert(1);
+}
+
+:root[data-theme='escuro'] .profile-btn {
+  background: #26324a !important;
+  color: #f7f8fa !important;
+  border: 1px solid #445068;
+}
+
+:root[data-theme='escuro'] .profile-btn:hover {
+  background: #303c56 !important;
+}
