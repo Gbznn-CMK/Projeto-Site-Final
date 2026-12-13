@@ -44,7 +44,7 @@
         rows="4"
         maxlength="180"
         formControlName="descricao"
-        placeholder="Explique o que está incluso no serviço"
+        placeholder="Explique o que está inclusivo no serviço"
       ></textarea>
     </label>
     <div class="form-actions">
@@ -75,13 +75,25 @@
           </div>
           <div class="service-side">
             <strong>{{ service.preco | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</strong
-            ><span class="service-status" [class.inactive]="!service.ativo">{{
-              service.ativo ? 'Ativo' : 'Inativo'
-            }}</span>
-            <div>
-              <button type="button" class="text-btn" (click)="editService(service)">Editar</button
-              ><button type="button" class="text-btn danger" (click)="removeService(service.id)">
-                Excluir
+            ><span class="service-status" [class.inactive]="!service.ativo">
+              <span class="status-dot" aria-hidden="true"></span>
+              {{ service.ativo ? 'Disponível' : 'Pausado' }}
+            </span>
+            <div class="service-actions">
+              <button type="button" class="action-btn edit-btn" (click)="editService(service)">
+                <span aria-hidden="true">✎</span> Editar
+              </button>
+              <button
+                type="button"
+                class="action-btn toggle-btn"
+                [class.activate]="!service.ativo"
+                (click)="toggleService(service.id)"
+              >
+                <span aria-hidden="true">{{ service.ativo ? 'Ⅱ' : '▶' }}</span>
+                {{ service.ativo ? 'Pausar' : 'Ativar' }}
+              </button>
+              <button type="button" class="action-btn delete-btn" (click)="removeService(service.id)">
+                <span aria-hidden="true">×</span> Excluir
               </button>
             </div>
           </div>

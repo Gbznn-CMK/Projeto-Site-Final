@@ -102,3 +102,26 @@
   --layout-sidebar-width: 252px;
   --layout-sidebar-collapsed-width: 78px;
 }
+
+:root[data-theme='escuro'] {
+  --color-neutral-50: #111827;
+  --color-neutral-100: #172033;
+  --color-neutral-200: #30394a;
+  --color-neutral-300: #445068;
+  --color-neutral-400: #68758a;
+  --color-neutral-500: #9ba6b8;
+  --color-neutral-600: #b2bccb;
+  --color-neutral-700: #ccd3de;
+  --color-neutral-800: #e1e5ec;
+  --color-neutral-900: #f7f8fa;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.32);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.34);
+  --shadow-xl: 0 24px 60px rgba(0, 0, 0, 0.38);
+  color-scheme: dark;
+}
+
+:root[data-theme='claro'] {
+  color-scheme: light;
+}
