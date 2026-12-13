@@ -112,6 +112,11 @@
   object-fit: contain;
 }
 
+:host-context([data-theme='escuro']) .meta-icon {
+  filter: brightness(0) invert(1);
+  opacity: 0.8;
+}
+
 .provider-rating {
   margin-top: 8px;
   color: #f5a623;
@@ -193,4 +198,48 @@
 
 :root[data-theme='escuro'] .profile-btn:hover {
   background: #303c56 !important;
+}
+
+:host(.client-home-provider-card) {
+  height: 100%;
+}
+
+:host(.client-home-provider-card) .provider-card {
+  box-sizing: border-box;
+  display: flex;
+  height: 410px;
+  flex-direction: column;
+}
+
+:host(.client-home-provider-card) .provider-photo {
+  flex: 0 0 160px;
+}
+
+:host(.client-home-provider-card) .provider-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+:host(.client-home-provider-card) .provider-body h3,
+:host(.client-home-provider-card) .provider-cat {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+:host(.client-home-provider-card) .provider-meta {
+  max-height: 36px;
+  overflow: hidden;
+}
+
+:host(.client-home-provider-card) .provider-rating {
+  min-height: 16px;
+}
+
+:host(.client-home-provider-card) .provider-actions {
+  margin-top: auto;
+  padding-top: 16px;
 }
