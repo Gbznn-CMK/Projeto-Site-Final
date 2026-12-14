@@ -2,10 +2,12 @@ import { Module } from '@nestjs/common';
 import {ConfigModule, ConfigService} from '@nestjs/config';
 import {MongooseModule} from '@nestjs/mongoose';
 
+
 import {AppController} from './app.controller.js';
 import {AppService} from './app.service.js';
 import { UsersModule } from './users/users.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { EstabelecimentosModule } from './estabelecimentos/estabelecimentos.module.js';
 
 @Module({
   imports: [
@@ -20,6 +22,7 @@ import { AuthModule } from './auth/auth.module.js';
   }),
   UsersModule,
   AuthModule,
+  EstabelecimentosModule,
   ],
   controllers: [AppController],
   providers: [AppService],
