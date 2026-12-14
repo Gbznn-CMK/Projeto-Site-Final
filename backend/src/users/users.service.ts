@@ -40,11 +40,11 @@ export class UsersService {
     return this.removerSenha(usuario);
   }
   async findAll() {
-  const usuarios = await this.userModel.find().exec();
+    const usuarios = await this.userModel.find().exec();
 
-  return usuarios.map((usuario) => this.removerSenha(usuario));
-}
-  
+    return usuarios.map((usuario) => this.removerSenha(usuario));
+  }
+
   async findOne(id: string) {
     if (!Types.ObjectId.isValid(id)) {
       throw new BadRequestException('ID de usuário inválido.');
@@ -57,5 +57,9 @@ export class UsersService {
       throw new NotFoundException('Usuário não encontrado.');
     }
     return this.removerSenha(usuario);
+  }
+
+  async findByEmailParaAutenticacao(email: string) {
+    return this.userModel.findOne({ email }).select('+senhaHash').exec();
   }
 }

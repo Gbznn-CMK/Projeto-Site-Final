@@ -1,23 +1,54 @@
-import { Controller, Post, Body, Get, Param } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  Param,
+  UseGuards,
+  ForbiddenException,
+  Req,
+} from '@nestjs/common';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
+import { Roles } from '../auth/decorators/roles.decorators.js';
 import { UsersService } from './users.service.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 
-
 @Controller('users')
 export class UsersController {
-    constructor( private readonly usersService: UsersService) {}
+  constructor(private readonly usersService: UsersService) {}
 
-    @Post()
-    create(@Body() createUserDto: CreateUserDto) {
-        return this.usersService.create(createUserDto);
+  @Post()
+  create(@Body() createUserDto: CreateUserDto) {
+    return this.usersService.create(createUserDto);
+  }
+  @Get()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  @ApiBearerAuth()
+  findAll() {
+    return this.usersService.findAll();
+  }
+  @Get(':id')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  findOne(
+    @Param('id') id: string,
+    @Req() request: { user: { sub: string; perfil: string } },
+  ) {
+    const usuarioAutenticado = request.user;
+
+    const ehAdministrador = usuarioAutenticado.perfil === 'admin';
+    const ehProprioUsuario = usuarioAutenticado.sub === id;
+
+    if (!ehAdministrador && !ehProprioUsuario) {
+      throw new ForbiddenException(
+        'Você não possui permissão para consultar este usuário.',
+      );
     }
-    @Get() 
-    findAll() {
-        return this.usersService.findAll();
-    }
-    @Get(':id')
-    findOne(@Param('id') id: string) {
-        return this.usersService.findOne(id);
-    }
+
+    return this.usersService.findOne(id);
+  }
 }
