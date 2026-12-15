@@ -6,8 +6,8 @@ import { AuthService } from '../../core/services/auth.service';
 import { Agendamento } from '../../core/models/types';
 import { AppointmentService } from '../../core/services/appointment.service';
 import { Notificacao, NotificationService } from '../../core/services/notification.service';
-import { UserService } from '../../core/services/user.service';
 import { ProviderService } from '../../core/services/provider.service';
+import { ServiceCatalogService } from '../../core/services/service-catalog.service';
 
 @Component({
   selector: 'app-provider-home',
@@ -21,8 +21,8 @@ export class ProviderHome implements OnInit {
     private readonly auth: AuthService,
     private readonly agendamentoService: AppointmentService,
     private readonly notificacaoService: NotificationService,
-    private readonly usuarioService: UserService,
     private readonly prestadorService: ProviderService,
+    private readonly servicoService: ServiceCatalogService,
   ) {}
 
   searchTerm = '';
@@ -33,7 +33,7 @@ export class ProviderHome implements OnInit {
   notificacoes: Notificacao[] = [];
 
   private agendamentos: Agendamento[] = [];
-  private receita = 0;
+  private totalServicos = 0;
   private prestadorNome = 'Prestador';
 
   ngOnInit(): void {
@@ -42,28 +42,42 @@ export class ProviderHome implements OnInit {
 
       this.prestadorNome = user.nome;
 
-      this.usuarioService.getByEmail(user.email).subscribe((coreUser) => {
-        if (!coreUser) return;
-        this.prestadorService.getByUsuarioId(coreUser.id).subscribe((prestador) => {
-          if (!prestador) return;
-          this.agendamentoService.getByPrestador(prestador.id).subscribe((agendamentos) => {
-            this.agendamentos = agendamentos.filter((item) => item.status !== 'cancelado');
-            this.receita = this.agendamentos.reduce((total, item) => total + item.valor, 0);
-          });
-          this.notificacaoService.paraUsuario(prestador.id, 'prestador').subscribe({
-            next: (notificacoes) => (this.notificacoes = notificacoes),
-          });
+      this.prestadorService.getByUsuarioId(user.id).subscribe((prestador) => {
+        if (!prestador) return;
+        this.agendamentoService.getByPrestador(prestador.id).subscribe((agendamentos) => {
+          this.agendamentos = agendamentos;
+        });
+        this.servicoService.getAllByPrestador(prestador.id).subscribe((servicos) => {
+          this.totalServicos = servicos.length;
+        });
+        this.notificacaoService.paraUsuario(prestador.id, 'prestador').subscribe({
+          next: (notificacoes) => (this.notificacoes = notificacoes),
         });
       });
     });
   }
 
   get agendamentosAtivos(): number {
-    return this.agendamentos.length;
+    return this.agendamentos.filter(
+      (agendamento) => agendamento.status === 'pendente' || agendamento.status === 'confirmado',
+    ).length;
+  }
+
+  get aguardandoConfirmacao(): number {
+    return this.agendamentos.filter((agendamento) => agendamento.status === 'pendente').length;
+  }
+
+  get servicosCadastrados(): number {
+    return this.totalServicos;
   }
 
   get receitaPrevista(): string {
-    return this.receita.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const receita = this.agendamentos
+      .filter(
+        (agendamento) => agendamento.status === 'pendente' || agendamento.status === 'confirmado',
+      )
+      .reduce((total, agendamento) => total + agendamento.valor, 0);
+    return receita.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 
   get notificationCount(): number {

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import {
   Agendamento,
   MetodoPagamento,
@@ -35,7 +36,7 @@ export class BookingComponent implements OnInit {
   selectedTime = '';
   payment: MetodoPagamento = 'pix';
   notes = '';
-  minimumDate = new Date().toISOString().split('T')[0];
+  minimumDate = this.formatLocalDate(new Date());
   loading = true;
   loadingSlots = false;
   saving = false;
@@ -156,20 +157,28 @@ export class BookingComponent implements OnInit {
       notas: this.notes.trim() || undefined,
     };
 
-    this.agendamentoService.create(agendamento).subscribe({
-      next: (created) => {
-        this.saving = false;
-        this.successMessage = `Agendamento criado com sucesso. Código: ${created.id}`;
-      },
-      error: (error) => {
-        this.saving = false;
-        this.errorMessage = error.message || 'Não foi possível criar o agendamento.';
-      },
-    });
+    this.agendamentoService
+      .create(agendamento)
+      .pipe(finalize(() => (this.saving = false)))
+      .subscribe({
+        next: (created) => {
+          this.successMessage = `Agendamento criado com sucesso. Código: ${created.id}`;
+        },
+        error: (error) => {
+          this.errorMessage = error.message || 'Não foi possível criar o agendamento.';
+        },
+      });
   }
 
   private setLoadError(message: string) {
     this.errorMessage = message;
     this.loading = false;
+  }
+
+  private formatLocalDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 }

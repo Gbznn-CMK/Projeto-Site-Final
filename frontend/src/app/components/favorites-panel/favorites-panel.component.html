@@ -23,6 +23,7 @@
   <div class="provider-grid">
     @for (loja of lojas(); track loja.id) {
       <app-provider-card
+        class="favorites-provider-card"
         [provider]="toProviderCard(loja)"
         [favorite]="true"
         (favoriteChange)="removerFavorito(loja.id)"
