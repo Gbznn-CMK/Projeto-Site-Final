@@ -21,6 +21,7 @@ import { ProviderLayout } from './layouts/provider-layout/provider-layout.compon
 import { ProfessionalLayout } from './layouts/professional-layout/professional-layout.component';
 import { ProfessionalHome } from './features/professional-home/professional-home.component';
 import { ProfessionalAgenda } from './features/professional-agenda/professional-agenda.component';
+import { ProviderFinance } from './features/provider-finance/provider-finance';
 
 export const routes: Routes = [
   // Public paths remain in Portuguese for backwards-compatible deep links.
@@ -51,9 +52,10 @@ export const routes: Routes = [
       { path: 'agenda-prestador', component: AgendaComponent },
       { path: 'servicos-prestador', component: ProviderServicesComponent },
       { path: 'disponibilidade-prestador', component: ProviderAvailabilityComponent },
-      { path: 'perfil', component: ClientProfileComponent },
-      { path: 'suporte', component: ContactComponent },
-      { path: 'configuracoes', component: SettingsComponent },
+      { path: 'perfil-prestador', component: ClientProfileComponent },
+      { path: 'suporte-prestador', component: ContactComponent },
+      { path: 'configuracoes-prestador', component: SettingsComponent },
+      { path: 'financeiro', component: ProviderFinance },
     ],
   },
   {
@@ -66,8 +68,8 @@ export const routes: Routes = [
       { path: 'agenda-profissional', component: ProfessionalAgenda },
       { path: 'disponibilidade-profissional', component: ProfessionalHome },
       { path: 'perfil-profissional', component: ClientProfileComponent },
-      { path: 'suporte', component: ContactComponent },
-      { path: 'configuracoes', component: SettingsComponent },
+      { path: 'suporte-profissional', component: ContactComponent },
+      { path: 'configuracoes-profissional', component: SettingsComponent },
     ],
   },
   { path: 'login', component: LoginComponent },

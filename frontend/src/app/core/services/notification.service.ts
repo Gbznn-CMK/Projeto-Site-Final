@@ -15,11 +15,13 @@ export interface Notificacao {
 export class NotificationService {
   constructor(private readonly agendamentoService: AppointmentService) {}
 
-  paraUsuario(usuarioId: string, tipo: 'cliente' | 'prestador'): Observable<Notificacao[]> {
+  paraUsuario(usuarioId: string, tipo: 'cliente' | 'prestador' | 'profissional'): Observable<Notificacao[]> {
     const source =
       tipo === 'cliente'
         ? this.agendamentoService.getByCliente(usuarioId)
-        : this.agendamentoService.getByPrestador(usuarioId);
+        : tipo === 'profissional'
+          ? this.agendamentoService.getByProfissional(usuarioId)
+          : this.agendamentoService.getByPrestador(usuarioId);
 
     return new Observable((observer) =>
       source.subscribe({
@@ -34,7 +36,7 @@ export class NotificationService {
 
   private buildNotifications(
     agendamentos: Agendamento[],
-    tipo: 'cliente' | 'prestador',
+    tipo: 'cliente' | 'prestador' | 'profissional',
   ): Notificacao[] {
     return agendamentos
       .filter((item) => item.status !== 'cancelado')
@@ -58,13 +60,27 @@ export class NotificationService {
             link: '/agenda-prestador',
           };
         }
+        if (tipo === 'profissional' && item.status === 'pendente') {
+          return {
+            id: item.id,
+            titulo: 'Novo agendamento recebido',
+            mensagem: `Solicitação para ${date}. Confirme ou edite o horário.`,
+            data: item.dataHora,
+            link: '/agenda-profissional',
+          };
+        }
         if (item.status === 'confirmado') {
           return {
             id: item.id,
             titulo: 'Agendamento confirmado',
             mensagem: `Seu atendimento está marcado para ${date}.`,
             data: item.dataHora,
-            link: tipo === 'cliente' ? '/agendamentos' : '/agenda-prestador',
+            link:
+              tipo === 'cliente'
+                ? '/agendamentos'
+                : tipo === 'profissional'
+                  ? '/agenda-profissional'
+                  : '/agenda-prestador',
           };
         }
         if (item.status === 'concluido') {
@@ -81,7 +97,12 @@ export class NotificationService {
             titulo: 'Confirmação de conclusão',
             mensagem: message,
             data: item.dataHora,
-            link: tipo === 'cliente' ? '/agendamentos' : '/agenda-prestador',
+            link:
+              tipo === 'cliente'
+                ? '/agendamentos'
+                : tipo === 'profissional'
+                  ? '/agenda-profissional'
+                  : '/agenda-prestador',
           };
         }
         return {
@@ -89,7 +110,12 @@ export class NotificationService {
           titulo: 'Agendamento pendente',
           mensagem: `Aguardando confirmação para ${date}.`,
           data: item.dataHora,
-          link: tipo === 'cliente' ? '/agendamentos' : '/agenda-prestador',
+          link:
+            tipo === 'cliente'
+              ? '/agendamentos'
+              : tipo === 'profissional'
+                ? '/agenda-profissional'
+                : '/agenda-prestador',
         };
       });
   }

@@ -10,6 +10,7 @@ import { map } from 'rxjs';
 })
 export class AuthService {
   private readonly PREFIX = 'nahora_';
+  private readonly ACCOUNTS_KEY = 'nahora_saved_accounts';
   private currentUser$ = new BehaviorSubject<Usuario | null>(null);
   readonly currentUser = signal<Usuario | null>(null);
 
@@ -32,6 +33,7 @@ export class AuthService {
       if (user) {
         this.currentUser$.next(user);
         this.currentUser.set(user);
+        this.saveAccount(user);
       }
     } catch {
       getLocalStorage()?.removeItem(`${this.PREFIX}token`);
@@ -75,6 +77,7 @@ export class AuthService {
 
           this.currentUser$.next(user);
           this.currentUser.set(user);
+          this.saveAccount(user);
 
           observer.next({ usuario: user, token });
           observer.complete();
@@ -115,6 +118,7 @@ export class AuthService {
         this.setToken(token);
         this.currentUser$.next(newUser);
         this.currentUser.set(newUser);
+        this.saveAccount(newUser);
         observer.next({ usuario: newUser, token });
         observer.complete();
       }, 500);
@@ -162,5 +166,41 @@ export class AuthService {
       observer.next(updatedUser);
       observer.complete();
     });
+  }
+
+  private saveAccount(user: Usuario & { password?: string }): void {
+    const storage = getLocalStorage();
+    if (!storage) return;
+
+    const saved = this.getSavedAccounts();
+    const updated = [user, ...saved.filter((item) => item.id !== user.id)]
+      .filter((item) => item.tipo !== 'admin')
+      .slice(0, 8);
+    storage.setItem(this.ACCOUNTS_KEY, JSON.stringify(updated));
+  }
+
+  getSavedAccounts(): Array<Usuario & { password?: string }> {
+    const data = getLocalStorage()?.getItem(this.ACCOUNTS_KEY);
+    return data ? JSON.parse(data) : [];
+  }
+
+  removeSavedAccount(userId: string): void {
+    const storage = getLocalStorage();
+    if (!storage) return;
+
+    const saved = this.getSavedAccounts().filter((item) => item.id !== userId);
+    storage.setItem(this.ACCOUNTS_KEY, JSON.stringify(saved));
+  }
+
+  switchAccount(user: Usuario): boolean {
+    const latest = this.getUsuarios().find((item) => item.id === user.id);
+    if (!latest) return false;
+
+    const token = this.generateToken(latest.id);
+    this.setToken(token);
+    this.currentUser$.next(latest);
+    this.currentUser.set(latest);
+    this.saveAccount(latest);
+    return true;
   }
 }
