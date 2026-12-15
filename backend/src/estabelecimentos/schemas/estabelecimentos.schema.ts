@@ -3,7 +3,7 @@ import { HydratedDocument, Types } from 'mongoose';
 
 export type EstabelecimentoDocument = HydratedDocument<Estabelecimento>;
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: { createdAt: 'criadoEm', updatedAt: 'atualizadoEm' } })
 export class Estabelecimento {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true })
   proprietarioId: Types.ObjectId;
@@ -45,3 +45,5 @@ export class Estabelecimento {
 
 export const EstabelecimentoSchema =
   SchemaFactory.createForClass(Estabelecimento);
+
+EstabelecimentoSchema.index({ proprietarioId: 1, ativo: 1 });

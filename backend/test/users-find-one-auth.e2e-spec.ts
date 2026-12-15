@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { JwtService } from '@nestjs/jwt';
@@ -41,8 +41,11 @@ describe('GET /users/:id authorization (e2e)', () => {
     });
   };
 
-  const gerarToken = (payload: { sub: string; email: string; perfil: string }) =>
-    jwtService.sign(payload);
+  const gerarToken = (payload: {
+    sub: string;
+    email: string;
+    perfil: string;
+  }) => jwtService.sign(payload);
 
   beforeAll(async () => {
     mongoServer = await MongoMemoryServer.create();
@@ -56,9 +59,18 @@ describe('GET /users/:id authorization (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
     await app.init();
 
-    userModel = moduleFixture.get<Model<UserDocument>>(getModelToken(User.name));
+    userModel = moduleFixture.get<Model<UserDocument>>(
+      getModelToken(User.name),
+    );
     jwtService = moduleFixture.get<JwtService>(JwtService);
 
     const cliente = await criarUsuario({
@@ -157,6 +169,86 @@ describe('GET /users/:id authorization (e2e)', () => {
     await request(app.getHttpServer())
       .get('/users/id-invalido')
       .set('Authorization', `Bearer ${adminToken}`)
+      .expect(400);
+  });
+
+  it('requires an authenticated provider to create an establishment', async () => {
+    const body = {
+      nome: 'Barbearia Teste',
+      descricao: 'Atendimento com hora marcada',
+      categoria: 'Barbearia',
+      endereco: {
+        rua: 'Rua de Teste',
+        numero: '10',
+        bairro: 'Centro',
+        cidade: 'São Paulo',
+        estado: 'SP',
+        cep: '01000-000',
+      },
+    };
+
+    await request(app.getHttpServer())
+      .post('/estabelecimentos')
+      .send(body)
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .post('/estabelecimentos')
+      .set('Authorization', `Bearer ${clienteToken}`)
+      .send(body)
+      .expect(403);
+
+    const response = await request(app.getHttpServer())
+      .post('/estabelecimentos')
+      .set('Authorization', `Bearer ${prestadorToken}`)
+      .send(body)
+      .expect(201);
+
+    expect(response.body.proprietarioId).toBe(prestadorId);
+    await request(app.getHttpServer())
+      .get(`/estabelecimentos/${response.body._id}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .patch(`/estabelecimentos/${response.body._id}`)
+      .set('Authorization', `Bearer ${clienteToken}`)
+      .send({ nome: 'Nome não autorizado' })
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .patch(`/estabelecimentos/${response.body._id}`)
+      .set('Authorization', `Bearer ${prestadorToken}`)
+      .send({ nome: 'Barbearia Atualizada' })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .delete(`/estabelecimentos/${response.body._id}`)
+      .set('Authorization', `Bearer ${prestadorToken}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get(`/estabelecimentos/${response.body._id}`)
+      .expect(404);
+  });
+
+  it('rejects unknown establishment fields', async () => {
+    await request(app.getHttpServer())
+      .post('/estabelecimentos')
+      .set('Authorization', `Bearer ${prestadorToken}`)
+      .send({
+        nome: 'Barbearia Teste',
+        descricao: 'Atendimento com hora marcada',
+        categoria: 'Barbearia',
+        endereco: {
+          rua: 'Rua de Teste',
+          numero: '10',
+          bairro: 'Centro',
+          cidade: 'São Paulo',
+          estado: 'SP',
+          cep: '01000-000',
+        },
+        proprietarioId: adminId,
+      })
       .expect(400);
   });
 });

@@ -23,38 +23,51 @@
 
 ## Description
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+NaHora Serv REST API built with NestJS, MongoDB/Mongoose, JWT authentication,
+request validation, and Swagger.
 
-## Project setup
+## Setup
 
 ```bash
-$ npm install
+npm install
+Copy-Item .env.example .env
 ```
 
-## Compile and run the project
+Set `MONGODB_URI`, `JWT_SECRET`, and `FRONTEND_URL` in `.env` before starting
+the API. Use a private, sufficiently long value for `JWT_SECRET`.
+
+## Run
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm run start:dev
 ```
 
-## Run tests
+Swagger UI is available at `http://localhost:3000/api`.
+
+## Available endpoints
+
+| Method | Path                    | Access                             |
+| ------ | ----------------------- | ---------------------------------- |
+| POST   | `/auth/register`        | Public; creates a customer account |
+| POST   | `/auth/login`           | Public                             |
+| GET    | `/auth/me`              | Authenticated                      |
+| GET    | `/estabelecimentos`     | Public; active establishments      |
+| GET    | `/estabelecimentos/:id` | Public; active establishment       |
+| POST   | `/estabelecimentos`     | Provider or admin                  |
+| PATCH  | `/estabelecimentos/:id` | Owner or admin                     |
+| DELETE | `/estabelecimentos/:id` | Owner or admin; soft delete        |
+| GET    | `/users/:id`            | Self or admin                      |
+| GET    | `/users`                | Admin                              |
+
+Global validation rejects unknown fields and transforms request DTOs.
+
+## Tests
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm test
+npm run test:e2e
+npm run build
+npm run lint
 ```
 
 ## Deployment

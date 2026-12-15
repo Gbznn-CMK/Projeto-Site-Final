@@ -23,8 +23,9 @@ export class UsersService {
   }
 
   async create(createUserDto: CreateUserDto) {
+    const email = createUserDto.email.trim().toLowerCase();
     const usuarioExistente = await this.userModel.findOne({
-      email: createUserDto.email,
+      email,
     });
     if (usuarioExistente) {
       throw new ConflictException('este email já está cadastrado.');
@@ -33,7 +34,7 @@ export class UsersService {
 
     const usuario = await this.userModel.create({
       nome: createUserDto.nome,
-      email: createUserDto.email,
+      email,
       senhaHash,
     });
 
@@ -60,6 +61,9 @@ export class UsersService {
   }
 
   async findByEmailParaAutenticacao(email: string) {
-    return this.userModel.findOne({ email }).select('+senhaHash').exec();
+    return this.userModel
+      .findOne({ email: email.trim().toLowerCase() })
+      .select('+senhaHash')
+      .exec();
   }
 }

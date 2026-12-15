@@ -8,9 +8,11 @@ import {
 
 import { EstabelecimentosService } from './estabelecimentos.service.js';
 import { EstabelecimentosController } from './estabelecimentos.controller.js';
+import { SecurityModule } from '../security/security.module.js';
 
 @Module({
   imports: [
+    SecurityModule,
     MongooseModule.forFeature([
       {
         name: Estabelecimento.name,
