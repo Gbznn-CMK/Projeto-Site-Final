@@ -13,6 +13,7 @@ import { ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { Roles } from '../auth/decorators/roles.decorators.js';
+import { JwtPayload } from '../auth/guards/jwt-auth.guard.js';
 import { UsersService } from './users.service.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 
@@ -34,13 +35,12 @@ export class UsersController {
   @Get(':id')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  findOne(
-    @Param('id') id: string,
-    @Req() request: { user: { sub: string; perfil: string } },
-  ) {
+  findOne(@Param('id') id: string, @Req() request: { user: JwtPayload }) {
     const usuarioAutenticado = request.user;
 
-    const ehAdministrador = usuarioAutenticado.perfil === 'admin';
+    const ehAdministrador =
+      usuarioAutenticado.perfil === 'admin' ||
+      usuarioAutenticado.perfis?.includes('admin') === true;
     const ehProprioUsuario = usuarioAutenticado.sub === id;
 
     if (!ehAdministrador && !ehProprioUsuario) {

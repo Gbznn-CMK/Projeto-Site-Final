@@ -70,7 +70,7 @@ export class EstabelecimentosController {
       id,
       dto,
       request.user.sub,
-      request.user.perfil === 'admin',
+      this.isAdmin(request.user),
     );
   }
 
@@ -83,7 +83,11 @@ export class EstabelecimentosController {
     return this.estabelecimentosService.remove(
       id,
       request.user.sub,
-      request.user.perfil === 'admin',
+      this.isAdmin(request.user),
     );
+  }
+
+  private isAdmin(user: JwtPayload): boolean {
+    return user.perfil === 'admin' || user.perfis?.includes('admin') === true;
   }
 }

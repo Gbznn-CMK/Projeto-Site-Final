@@ -2,6 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 
 export type UserDocument = HydratedDocument<User>;
+export type UserProfile = 'cliente' | 'prestador' | 'profissional' | 'admin';
 
 @Schema({ timestamps: { createdAt: 'criadoEm', updatedAt: 'atualizadoEm' } })
 export class User {
@@ -20,6 +21,13 @@ export class User {
     default: 'cliente',
   })
   perfil: 'cliente' | 'prestador' | 'profissional' | 'admin';
+
+  @Prop({
+    type: [String],
+    enum: ['cliente', 'prestador', 'profissional', 'admin'],
+    default: [],
+  })
+  perfis: UserProfile[];
 
   @Prop({ default: true })
   ativo: boolean;

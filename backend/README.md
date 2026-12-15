@@ -46,20 +46,28 @@ Swagger UI is available at `http://localhost:3000/api`.
 
 ## Available endpoints
 
-| Method | Path                    | Access                             |
-| ------ | ----------------------- | ---------------------------------- |
-| POST   | `/auth/register`        | Public; creates a customer account |
-| POST   | `/auth/login`           | Public                             |
-| GET    | `/auth/me`              | Authenticated                      |
-| GET    | `/estabelecimentos`     | Public; active establishments      |
-| GET    | `/estabelecimentos/:id` | Public; active establishment       |
-| POST   | `/estabelecimentos`     | Provider or admin                  |
-| PATCH  | `/estabelecimentos/:id` | Owner or admin                     |
-| DELETE | `/estabelecimentos/:id` | Owner or admin; soft delete        |
-| GET    | `/users/:id`            | Self or admin                      |
-| GET    | `/users`                | Admin                              |
+| Method | Path                                  | Access                                                     |
+| ------ | ------------------------------------- | ---------------------------------------------------------- |
+| POST   | `/auth/register`                      | Public; creates a customer account                         |
+| POST   | `/auth/login`                         | Public                                                     |
+| GET    | `/auth/me`                            | Authenticated                                              |
+| GET    | `/estabelecimentos`                   | Public; active establishments                              |
+| GET    | `/estabelecimentos/:id`               | Public; active establishment                               |
+| POST   | `/estabelecimentos`                   | Provider or admin                                          |
+| PATCH  | `/estabelecimentos/:id`               | Owner or admin                                             |
+| DELETE | `/estabelecimentos/:id`               | Owner or admin; soft delete                                |
+| POST   | `/estabelecimentos/:id/profissionais` | Establishment owner or admin                               |
+| GET    | `/estabelecimentos/:id/profissionais` | Authenticated                                              |
+| GET    | `/profissionais/:id`                  | Authenticated                                              |
+| PATCH  | `/profissionais/:id`                  | Establishment owner/admin; professional can edit bio/photo |
+| DELETE | `/profissionais/:id`                  | Establishment owner or admin; soft delete                  |
+| GET    | `/users/:id`                          | Self or admin                                              |
+| GET    | `/users`                              | Admin                                                      |
 
 Global validation rejects unknown fields and transforms request DTOs.
+Professionals are linked to an existing active user by e-mail. A user can be
+linked to multiple establishments; the legacy `perfil` remains intact while
+the additional `profissional` role is stored in `perfis`.
 
 ## Tests
 
