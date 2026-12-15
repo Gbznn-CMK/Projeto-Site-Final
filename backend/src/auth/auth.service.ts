@@ -4,6 +4,7 @@ import * as bcrypt from 'bcrypt';
 
 import { UsersService } from '../users/users.service.js';
 import { LoginDto } from './dto/login.dto.js';
+import { CreateUserDto } from '../users/dto/create-user.dto.js';
 
 @Injectable()
 export class AuthService {
@@ -11,6 +12,14 @@ export class AuthService {
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
   ) {}
+
+  register(createUserDto: CreateUserDto) {
+    return this.usersService.create(createUserDto);
+  }
+
+  getProfile(userId: string) {
+    return this.usersService.findOne(userId);
+  }
 
   async login(loginDto: LoginDto) {
     const usuario = await this.usersService.findByEmailParaAutenticacao(

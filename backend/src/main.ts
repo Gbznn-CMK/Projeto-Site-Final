@@ -8,7 +8,6 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
 
-  // Enable global validation pipe
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -17,25 +16,21 @@ async function bootstrap() {
     }),
   );
 
-  //Permitir comunicação com o frontend Angular
   app.enableCors({
     origin: configService.get<string>('FRONTEND_URL'),
-
   });
 
   const swaggerConfig = new DocumentBuilder()
-  .setTitle('NaHora API')
-  .setDescription('API para o projeto NaHora')
-  .setVersion('1.0')
-  .addBearerAuth()
-  .build();
+    .setTitle('NaHora API')
+    .setDescription('API para o projeto NaHora')
+    .setVersion('1.0')
+    .addBearerAuth()
+    .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('api', app, document);
 
-  // Inicialização do servidor
-
-  const port = configService.get<number>('PORT') ?? 3000;
+  const port = Number(configService.get<string>('PORT') ?? 3000);
 
   await app.listen(port);
 }

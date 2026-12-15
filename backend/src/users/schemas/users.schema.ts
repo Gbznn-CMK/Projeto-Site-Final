@@ -3,7 +3,7 @@ import { HydratedDocument } from 'mongoose';
 
 export type UserDocument = HydratedDocument<User>;
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: { createdAt: 'criadoEm', updatedAt: 'atualizadoEm' } })
 export class User {
   @Prop({ required: true, trim: true })
   nome: string;

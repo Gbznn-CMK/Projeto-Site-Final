@@ -22,6 +22,6 @@ import { RolesGuard } from '../auth/guards/roles.guard.js';
     }),
   ],
   providers: [JwtAuthGuard, RolesGuard],
-  exports: [JwtModule, JwtAuthGuard],
+  exports: [JwtModule, JwtAuthGuard, RolesGuard],
 })
 export class SecurityModule {}
