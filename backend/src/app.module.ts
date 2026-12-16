@@ -9,6 +9,8 @@ import { AuthModule } from './auth/auth.module.js';
 import { EstabelecimentosModule } from './estabelecimentos/estabelecimentos.module.js';
 import { ProfissionaisModule } from './profissionais/profissionais.module.js';
 import { ServicosModule } from './servicos/servicos.module.js';
+import { AgendamentosModule } from './agendamentos/agendamentos.module.js';
+import { AvaliacoesModule } from './avaliacoes/avaliacoes.module.js';
 
 @Module({
   imports: [
@@ -26,8 +28,10 @@ import { ServicosModule } from './servicos/servicos.module.js';
     EstabelecimentosModule,
     ProfissionaisModule,
     ServicosModule,
+    AgendamentosModule,
+    AvaliacoesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule { }
+export class AppModule {}

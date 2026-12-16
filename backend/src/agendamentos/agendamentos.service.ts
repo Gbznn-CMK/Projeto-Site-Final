@@ -1,0 +1,155 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
+import { JwtPayload } from '../auth/guards/jwt-auth.guard.js';
+import {
+  Estabelecimento,
+  EstabelecimentoDocument,
+} from '../estabelecimentos/schemas/estabelecimentos.schema.js';
+import {
+  Profissional,
+  ProfissionalDocument,
+} from '../profissionais/schemas/profissionais.schema.js';
+import {
+  Servico,
+  ServicoDocument,
+} from '../servicos/schemas/servicos.schema.js';
+import {
+  CreateAgendamentoDto,
+  UpdateAgendamentoStatusDto,
+} from './dto/create-agendamento.dto.js';
+import {
+  Agendamento,
+  AgendamentoDocument,
+  StatusAgendamento,
+} from './schemas/agendamentos.schema.js';
+
+@Injectable()
+export class AgendamentosService {
+  constructor(
+    @InjectModel(Agendamento.name)
+    private readonly agendamentoModel: Model<AgendamentoDocument>,
+    @InjectModel(Servico.name)
+    private readonly servicoModel: Model<ServicoDocument>,
+    @InjectModel(Profissional.name)
+    private readonly profissionalModel: Model<ProfissionalDocument>,
+    @InjectModel(Estabelecimento.name)
+    private readonly estabelecimentoModel: Model<EstabelecimentoDocument>,
+  ) {}
+
+  async create(actor: JwtPayload, dto: CreateAgendamentoDto) {
+    const servico = await this.servicoModel
+      .findOne({ _id: dto.servicoId, ativo: true })
+      .exec();
+    if (!servico) throw new NotFoundException('Serviço ativo não encontrado.');
+    const profissional = await this.profissionalModel
+      .findOne({
+        _id: dto.profissionalId,
+        estabelecimentoId: servico.estabelecimentoId,
+        ativo: true,
+      })
+      .exec();
+    if (
+      !profissional ||
+      !servico.profissionais.some((id) => id.toString() === dto.profissionalId)
+    ) {
+      throw new BadRequestException(
+        'O profissional não executa este serviço neste estabelecimento.',
+      );
+    }
+    const dataHora = new Date(dto.dataHora);
+    if (dataHora.getTime() <= Date.now())
+      throw new BadRequestException('O agendamento deve ocorrer no futuro.');
+    const conflito = await this.agendamentoModel
+      .findOne({
+        profissionalId: profissional._id,
+        status: { $in: ['pendente', 'confirmado'] },
+        dataHora: {
+          $lt: new Date(dataHora.getTime() + servico.duracaoMinutos * 60_000),
+          $gte: new Date(dataHora.getTime() - 24 * 60 * 60_000),
+        },
+      })
+      .exec();
+    if (conflito)
+      throw new ConflictException('O horário solicitado não está disponível.');
+    return this.agendamentoModel.create({
+      clienteId: new Types.ObjectId(actor.sub),
+      profissionalId: profissional._id,
+      estabelecimentoId: servico.estabelecimentoId,
+      servicoId: servico._id,
+      dataHora,
+      duracaoMinutos: servico.duracaoMinutos,
+      valor: servico.preco,
+    });
+  }
+
+  async findMine(actor: JwtPayload) {
+    if (this.hasProfile(actor, 'profissional')) {
+      const profissionais = await this.profissionalModel
+        .find({ usuarioId: actor.sub, ativo: true })
+        .select('_id')
+        .exec();
+      return this.agendamentoModel
+        .find({
+          $or: [
+            { clienteId: actor.sub },
+            { profissionalId: { $in: profissionais.map((p) => p._id) } },
+          ],
+        })
+        .sort({ dataHora: -1 })
+        .exec();
+    }
+    return this.agendamentoModel
+      .find({ clienteId: actor.sub })
+      .sort({ dataHora: -1 })
+      .exec();
+  }
+
+  async updateStatus(
+    id: string,
+    actor: JwtPayload,
+    dto: UpdateAgendamentoStatusDto,
+  ) {
+    if (!Types.ObjectId.isValid(id))
+      throw new BadRequestException('ID de agendamento inválido.');
+    const agendamento = await this.agendamentoModel.findById(id).exec();
+    if (!agendamento)
+      throw new NotFoundException('Agendamento não encontrado.');
+    const profissional = await this.profissionalModel
+      .findById(agendamento.profissionalId)
+      .exec();
+    const estabelecimento = await this.estabelecimentoModel
+      .findById(agendamento.estabelecimentoId)
+      .exec();
+    const autorizado =
+      (this.hasProfile(actor, 'profissional') &&
+        profissional?.usuarioId.toString() === actor.sub) ||
+      (this.hasProfile(actor, 'prestador') &&
+        estabelecimento?.proprietarioId.toString() === actor.sub) ||
+      this.hasProfile(actor, 'admin');
+    if (!autorizado)
+      throw new ForbiddenException('Você não pode atualizar este agendamento.');
+
+    const transitions: Record<StatusAgendamento, StatusAgendamento[]> = {
+      pendente: ['confirmado', 'cancelado'],
+      confirmado: ['concluido', 'cancelado'],
+      concluido: [],
+      cancelado: [],
+    };
+    if (!transitions[agendamento.status].includes(dto.status)) {
+      throw new BadRequestException('Transição de status não permitida.');
+    }
+    agendamento.status = dto.status;
+    return agendamento.save();
+  }
+
+  private hasProfile(actor: JwtPayload, profile: string) {
+    return actor.perfil === profile || actor.perfis?.includes(profile) === true;
+  }
+}

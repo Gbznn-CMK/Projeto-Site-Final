@@ -2,7 +2,7 @@
 
 Aplicação web para encontrar prestadores de serviços, consultar serviços disponíveis e realizar agendamentos. O projeto também possui um fluxo separado para prestadores gerenciarem agenda, disponibilidade e serviços.
 
-> **Estado atual:** protótipo funcional. A aplicação usa dados mockados e `localStorage`; não existe backend ou autenticação real neste repositório.
+> **Estado atual:** a API NestJS está em `backend/`. As telas Angular existentes ainda usam dados mockados e `localStorage`; os novos recursos HTTP da API são uma base para migrar os fluxos de tela.
 
 ## Para começar rapidamente
 
@@ -161,3 +161,14 @@ Ao finalizar:
 ## Licença e estado do projeto
 
 Este repositório é um projeto de desenvolvimento acadêmico/prototipal. Consulte os responsáveis pelo projeto antes de reutilizar código, imagens ou dados fora deste contexto.
+## Conectar a API
+
+O endereço-base do backend fica em src/environments/environment.ts
+(apiUrl). Em desenvolvimento, o padrão é http://localhost:3000. O backend
+permite a origem do Angular quando FRONTEND_URL está configurada no
+backend/.env.
+
+As chamadas HTTP novas podem usar BackendApiService. O interceptor adiciona
+o token salvo em nahora_token; respostas 401 limpam a sessão e levam ao login.
+Respostas 403 permanecem disponíveis para a tela apresentar com
+ApiErrorService.

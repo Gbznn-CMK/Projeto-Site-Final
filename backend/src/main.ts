@@ -16,8 +16,16 @@ async function bootstrap() {
     }),
   );
 
+  const allowedOrigins = (configService.get<string>('FRONTEND_URL') ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: configService.get<string>('FRONTEND_URL'),
+    origin: allowedOrigins.length > 0 ? allowedOrigins : false,
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: true,
   });
 
   const swaggerConfig = new DocumentBuilder()
