@@ -16,6 +16,10 @@ export interface UserProfile {
   telefone: string;
   cpf: string;
   foto: string;
+  tipo: Usuario['tipo'];
+  descricaoProfissional: string;
+  tempoExperiencia: string;
+  empresaAfiliada: string;
 }
 
 @Component({
@@ -34,6 +38,10 @@ export class ClientProfileComponent implements OnInit {
     telefone: '',
     cpf: '',
     foto: '',
+    tipo: 'cliente',
+    descricaoProfissional: '',
+    tempoExperiencia: '',
+    empresaAfiliada: '',
   };
 
   dadosEdicao: UserProfile = { ...this.usuario };
@@ -131,6 +139,10 @@ export class ClientProfileComponent implements OnInit {
     return [this.usuario.nome, this.usuario.sobrenome].filter(Boolean).join(' ') || 'Usuário';
   }
 
+  get isProfessional(): boolean {
+    return this.usuario.tipo === 'profissional';
+  }
+
   selecionarFoto(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -207,6 +219,9 @@ export class ClientProfileComponent implements OnInit {
         telefone: this.dadosEdicao.telefone.trim(),
         cpf: this.dadosEdicao.cpf.trim(),
         foto: this.dadosEdicao.foto,
+        descricaoProfissional: this.dadosEdicao.descricaoProfissional.trim(),
+        tempoExperiencia: this.dadosEdicao.tempoExperiencia.trim(),
+        empresaAfiliada: this.dadosEdicao.empresaAfiliada.trim(),
       })
       .subscribe({
         next: (user) => {
@@ -230,6 +245,10 @@ export class ClientProfileComponent implements OnInit {
       telefone: user.telefone,
       cpf: user.cpf || '',
       foto: user.foto || '',
+      tipo: user.tipo,
+      descricaoProfissional: user.descricaoProfissional || '',
+      tempoExperiencia: user.tempoExperiencia || '',
+      empresaAfiliada: user.empresaAfiliada || '',
     };
   }
 }

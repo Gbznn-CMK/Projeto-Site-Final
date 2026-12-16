@@ -21,7 +21,8 @@
         (click)="fotoInput.click()"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z" />
+          <path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" />
+          <circle cx="12" cy="13" r="3.5" />
         </svg>
       </button>
     </div>
@@ -51,6 +52,47 @@
     </div>
   </section>
 
+  @if (isProfessional) {
+    <section class="card profissional-sobre">
+      <header class="secao-titulo">
+        <h2>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+          </svg>
+          Sobre o profissional
+        </h2>
+      </header>
+
+      <p class="profissional-descricao">
+        {{ usuario.descricaoProfissional || 'Adicione uma descrição das funções que você realiza.' }}
+      </p>
+
+      <div class="profissional-dados">
+        <div>
+          <span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            Tempo na área
+          </span>
+          <strong>{{ usuario.tempoExperiencia || 'Não informado' }}</strong>
+        </div>
+        <div>
+          <span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h1m4 0h1m-6 4h1m4 0h1M10 21v-4h4v4" />
+            </svg>
+            Empresa afiliada
+          </span>
+          <strong>{{ usuario.empresaAfiliada || 'Não informado' }}</strong>
+        </div>
+      </div>
+    </section>
+  }
+
+  @if (!isProfessional) {
   <section class="card agendamentos">
     <header class="secao-titulo">
       <h2>
@@ -98,7 +140,9 @@
       </div>
     </div>
   </section>
+  }
 
+  @if (!isProfessional) {
   <div class="atalhos">
     <a href="/favoritos" class="card atalho">
       <span class="atalho-icone">
@@ -122,6 +166,7 @@
       <svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
     </a>
   </div>
+  }
 
   <div class="seguranca">
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -154,6 +199,32 @@
           <label>Telefone
             <input type="tel" [value]="dadosEdicao.telefone" name="telefone" (input)="formatarTelefone($event)" />
           </label>
+          @if (isProfessional) {
+            <label class="campo-descricao">Descrição das funções
+              <textarea
+                [(ngModel)]="dadosEdicao.descricaoProfissional"
+                name="descricaoProfissional"
+                rows="4"
+                placeholder="Descreva os serviços e funções que você realiza"
+              ></textarea>
+            </label>
+            <label>Tempo na área
+              <input
+                type="text"
+                [(ngModel)]="dadosEdicao.tempoExperiencia"
+                name="tempoExperiencia"
+                placeholder="Ex.: 5 anos"
+              />
+            </label>
+            <label>Empresa afiliada
+              <input
+                type="text"
+                [(ngModel)]="dadosEdicao.empresaAfiliada"
+                name="empresaAfiliada"
+                placeholder="Ex.: Barbearia Central"
+              />
+            </label>
+          }
         </div>
 
         @if (mensagem) { <p class="mensagem">{{ mensagem }}</p> }

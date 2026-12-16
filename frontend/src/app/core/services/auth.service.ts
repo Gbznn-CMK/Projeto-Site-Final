@@ -139,7 +139,20 @@ export class AuthService {
     return this.currentUser$.value?.tipo === type;
   }
 
-  updateProfile(updates: Pick<Usuario, 'nome' | 'sobrenome' | 'email' | 'telefone' | 'cpf' | 'foto'>): Observable<Usuario> {
+  updateProfile(
+    updates: Pick<
+      Usuario,
+      | 'nome'
+      | 'sobrenome'
+      | 'email'
+      | 'telefone'
+      | 'cpf'
+      | 'foto'
+      | 'descricaoProfissional'
+      | 'tempoExperiencia'
+      | 'empresaAfiliada'
+    >,
+  ): Observable<Usuario> {
     return new Observable((observer) => {
       const currentUser = this.currentUser$.value;
       if (!currentUser) {
