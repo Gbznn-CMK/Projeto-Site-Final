@@ -8,7 +8,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 
-import { User, UserDocument } from './schemas/users.schema.js';
+import { User, UserDocument, UserProfile } from './schemas/users.schema.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 
 @Injectable()
@@ -65,5 +65,24 @@ export class UsersService {
       .findOne({ email: email.trim().toLowerCase() })
       .select('+senhaHash')
       .exec();
+  }
+
+  findActiveByEmail(email: string) {
+    return this.userModel
+      .findOne({ email: email.trim().toLowerCase(), ativo: true })
+      .exec();
+  }
+
+  async addProfile(userId: string, profile: UserProfile): Promise<void> {
+    const result = await this.userModel
+      .updateOne(
+        { _id: new Types.ObjectId(userId) },
+        { $addToSet: { perfis: profile } },
+      )
+      .exec();
+
+    if (result.matchedCount === 0) {
+      throw new NotFoundException('Usuário não encontrado.');
+    }
   }
 }

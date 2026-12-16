@@ -661,7 +661,7 @@
   margin-top: 2px;
 }
 .section-head a {
-  color: black;
+  color: var(--color-neutral-900);
   font-size: 13.5px;
   text-decoration: none;
 }
