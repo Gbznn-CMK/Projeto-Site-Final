@@ -51,10 +51,11 @@
         <span>Data do atendimento</span>
         <input
           type="date"
-          [(ngModel)]="date"
+          [ngModel]="date"
+          (input)="onDateInput($event)"
+          (change)="onDateInput($event)"
           name="date"
           [min]="minimumDate"
-          (change)="loadTimeSlots()"
         />
       </label>
 

@@ -97,9 +97,10 @@ export class ProviderFinance implements OnInit {
 
   get quantidadeAtendimentos(): number {
     const agora = new Date();
-    return this.agendamentosConcluidos.filter((agendamento) =>
-      this.pertenceAoPeriodo(new Date(agendamento.dataHora), agora),
-    ).length;
+    return this.agendamentosConcluidos.filter((agendamento) => {
+      const data = this.obterDataValida(agendamento.dataHora);
+      return data !== null && this.pertenceAoPeriodo(data, agora);
+    }).length;
   }
 
   get ticketMedio(): number {
@@ -121,14 +122,15 @@ export class ProviderFinance implements OnInit {
           const horaInicial = indice * 3;
           const valor = this.agendamentosConcluidos
             .filter((agendamento) => {
-              const data = new Date(agendamento.dataHora);
+              const data = this.obterDataValida(agendamento.dataHora);
               return (
+                data !== null &&
                 this.mesmoDia(data, agora) &&
                 data.getHours() >= horaInicial &&
                 data.getHours() < horaInicial + 3
               );
             })
-            .reduce((total, agendamento) => total + agendamento.valor, 0);
+            .reduce((total, agendamento) => total + this.obterValorValido(agendamento.valor), 0);
 
           return { rotulo: `${String(horaInicial).padStart(2, '0')}h`, valor, altura: 0 };
         });
@@ -144,28 +146,25 @@ export class ProviderFinance implements OnInit {
         });
       }
       case 'mes': {
-        const primeiroDia = new Date(agora.getFullYear(), agora.getMonth(), 1);
-        const quantidadeSemanas = Math.ceil(
-          (new Date(agora.getFullYear(), agora.getMonth() + 1, 0).getDate() + primeiroDia.getDay() - 1) / 7,
-        );
+        const ultimoDia = new Date(agora.getFullYear(), agora.getMonth() + 1, 0).getDate();
 
-        return Array.from({ length: quantidadeSemanas }, (_, indice) => {
-          const inicio = new Date(primeiroDia);
-          inicio.setDate(1 + indice * 7);
-          const fim = new Date(primeiroDia);
-          fim.setDate(1 + (indice + 1) * 7);
+        return Array.from({ length: Math.ceil(ultimoDia / 7) }, (_, indice) => {
+          const diaInicial = indice * 7 + 1;
+          const diaFinal = Math.min(diaInicial + 6, ultimoDia);
           const valor = this.agendamentosConcluidos
             .filter((agendamento) => {
-              const data = new Date(agendamento.dataHora);
-              return data >= inicio && data < fim && data.getMonth() === agora.getMonth();
+              const data = this.obterDataValida(agendamento.dataHora);
+              return (
+                data !== null &&
+                data.getFullYear() === agora.getFullYear() &&
+                data.getMonth() === agora.getMonth() &&
+                data.getDate() >= diaInicial &&
+                data.getDate() <= diaFinal
+              );
             })
-            .reduce((total, agendamento) => total + agendamento.valor, 0);
-          const ultimoDia = Math.min(
-            indice * 7 + 7,
-            new Date(agora.getFullYear(), agora.getMonth() + 1, 0).getDate(),
-          );
+            .reduce((total, agendamento) => total + this.obterValorValido(agendamento.valor), 0);
 
-          return { rotulo: `${indice * 7 + 1}–${ultimoDia}`, valor, altura: 0 };
+          return { rotulo: `${diaInicial}–${diaFinal}`, valor, altura: 0 };
         });
       }
       case 'ano': {
@@ -174,10 +173,10 @@ export class ProviderFinance implements OnInit {
           rotulo,
           valor: this.agendamentosConcluidos
             .filter((agendamento) => {
-              const data = new Date(agendamento.dataHora);
-              return data.getFullYear() === agora.getFullYear() && data.getMonth() === mes;
+              const data = this.obterDataValida(agendamento.dataHora);
+              return data !== null && data.getFullYear() === agora.getFullYear() && data.getMonth() === mes;
             })
-            .reduce((total, agendamento) => total + agendamento.valor, 0),
+            .reduce((total, agendamento) => total + this.obterValorValido(agendamento.valor), 0),
           altura: 0,
         }));
       }
@@ -201,8 +200,11 @@ export class ProviderFinance implements OnInit {
 
   private totalNaData(dataAlvo: Date): number {
     return this.agendamentosConcluidos
-      .filter((agendamento) => this.mesmoDia(new Date(agendamento.dataHora), dataAlvo))
-      .reduce((total, agendamento) => total + agendamento.valor, 0);
+      .filter((agendamento) => {
+        const data = this.obterDataValida(agendamento.dataHora);
+        return data !== null && this.mesmoDia(data, dataAlvo);
+      })
+      .reduce((total, agendamento) => total + this.obterValorValido(agendamento.valor), 0);
   }
 
   private mesmoDia(data: Date, dataAlvo: Date): boolean {
@@ -212,5 +214,28 @@ export class ProviderFinance implements OnInit {
       data.getMonth() === dataAlvo.getMonth() &&
       data.getDate() === dataAlvo.getDate()
     );
+  }
+
+  private obterDataValida(dataHora: string): Date | null {
+    if (!dataHora) return null;
+
+    const somenteData = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(dataHora);
+    if (somenteData) {
+      const ano = Number(somenteData[1]);
+      const mes = Number(somenteData[2]) - 1;
+      const dia = Number(somenteData[3]);
+      const data = new Date(ano, mes, dia);
+      return data.getFullYear() === ano && data.getMonth() === mes && data.getDate() === dia
+        ? data
+        : null;
+    }
+
+    const data = new Date(dataHora);
+    return !Number.isNaN(data.getTime()) ? data : null;
+  }
+
+  private obterValorValido(valor: unknown): number {
+    const convertido = typeof valor === 'number' ? valor : Number(valor);
+    return Number.isFinite(convertido) && convertido >= 0 ? convertido : 0;
   }
 }

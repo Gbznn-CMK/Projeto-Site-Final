@@ -9,6 +9,7 @@
   margin-bottom: var(--space-xl);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
+  color: #19b978;
 }
 .heading {
   margin-bottom: var(--space-lg);
@@ -303,6 +304,37 @@
 :root[data-theme='escuro'] .slot:disabled {
   background: var(--color-neutral-50) !important;
   color: var(--color-neutral-500) !important;
+}
+
+/* Immediate availability feedback in dark theme */
+:root[data-theme='escuro'] .booking-page .field input[type='date'] {
+  color-scheme: dark;
+  background: #1a2540 !important;
+  border-color: #445068 !important;
+  color: #f7f8fa !important;
+}
+
+:root[data-theme='escuro'] .booking-page .slot-section {
+  color: #f7f8fa;
+}
+
+:root[data-theme='escuro'] .booking-page .loading-state,
+:root[data-theme='escuro'] .booking-page .empty-state {
+  border: 1px solid #445068;
+  border-radius: var(--radius-md);
+  background: #1a2540;
+  color: #d1d7e4;
+}
+
+:root[data-theme='escuro'] .booking-page .slot:not(.selected):not(:disabled) {
+  background: #26324a !important;
+  border-color: #445068 !important;
+  color: #f7f8fa !important;
+}
+
+:root[data-theme='escuro'] .booking-page .slot:not(.selected):not(:disabled):hover {
+  background: #303c56 !important;
+  border-color: #86a5ff !important;
 }
 
 /* Modern action buttons */

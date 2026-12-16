@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -40,10 +40,12 @@ export class BookingComponent implements OnInit {
   loading = true;
   loadingSlots = false;
   saving = false;
+  private timeSlotRequest = 0;
   errorMessage = '';
   successMessage = '';
 
   constructor(
+    private changeDetectorRef: ChangeDetectorRef,
     private route: ActivatedRoute,
     private router: Router,
     private prestadorService: ProviderService,
@@ -51,6 +53,7 @@ export class BookingComponent implements OnInit {
     private disponibilidadeService: AvailabilityService,
     private agendamentoService: AppointmentService,
     private authService: AuthService,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit() {
@@ -103,13 +106,32 @@ export class BookingComponent implements OnInit {
     this.errorMessage = '';
   }
 
+  onDateInput(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (input.value === this.date) return;
+    this.onDateChange(input.value);
+  }
+
+  onDateChange(newDate: string) {
+    this.date = newDate;
+    this.loadTimeSlots();
+  }
+
   loadTimeSlots() {
     this.selectedTime = '';
     this.timeSlots = [];
     this.errorMessage = '';
-    if (!this.date || !this.selectedService || !this.prestador) return;
+
+    const requestId = ++this.timeSlotRequest;
+    if (!this.date || !this.selectedService || !this.prestador) {
+      this.loadingSlots = false;
+      this.changeDetectorRef.markForCheck();
+      return;
+    }
 
     this.loadingSlots = true;
+    this.changeDetectorRef.markForCheck();
+
     const selectedDate = new Date(`${this.date}T00:00:00`);
     this.disponibilidadeService
       .getHorariosDisponiveis(
@@ -120,12 +142,18 @@ export class BookingComponent implements OnInit {
       )
       .subscribe({
         next: (slots) => {
+          if (requestId !== this.timeSlotRequest) return;
           this.timeSlots = slots;
           this.loadingSlots = false;
+          this.changeDetectorRef.markForCheck();
+          this.changeDetectorRef.detectChanges();
         },
         error: () => {
+          if (requestId !== this.timeSlotRequest) return;
           this.errorMessage = 'Não foi possível carregar os horários.';
           this.loadingSlots = false;
+          this.changeDetectorRef.markForCheck();
+          this.changeDetectorRef.detectChanges();
         },
       });
   }
