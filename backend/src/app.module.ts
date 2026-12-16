@@ -8,6 +8,7 @@ import { UsersModule } from './users/users.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { EstabelecimentosModule } from './estabelecimentos/estabelecimentos.module.js';
 import { ProfissionaisModule } from './profissionais/profissionais.module.js';
+import { ServicosModule } from './servicos/servicos.module.js';
 
 @Module({
   imports: [
@@ -24,8 +25,9 @@ import { ProfissionaisModule } from './profissionais/profissionais.module.js';
     AuthModule,
     EstabelecimentosModule,
     ProfissionaisModule,
+    ServicosModule,
   ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule { }
