@@ -43,6 +43,7 @@
 <div class="provider-grid">
   @for (provider of filteredProviders; track provider.id) {
     <app-provider-card
+      class="client-home-provider-card"
       [provider]="provider"
       [favorite]="isFavorite(provider.name)"
       (favoriteChange)="toggleFavorite(provider.name)"

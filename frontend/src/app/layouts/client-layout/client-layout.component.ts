@@ -33,4 +33,45 @@ export class ClientLayout {
     this.auth.logout();
     void this.router.navigate(['/login']);
   }
+  switchAccount(): void {
+    this.profileMenuOpen = false;
+    this.accountMenuOpen = true;
+  }
+
+  selectAccount(account: Usuario): void {
+    if (account.id === this.auth.currentUser()?.id) {
+      this.accountMenuOpen = false;
+      return;
+    }
+
+    if (this.auth.switchAccount(account)) {
+      this.accountMenuOpen = false;
+      const routes: Record<Usuario['tipo'], string> = {
+        cliente: '/home-cliente',
+        prestador: '/home-prestador',
+        profissional: '/home-profissional',
+        admin: '/login',
+      };
+      void this.router.navigate([routes[account.tipo]]);
+    }
+  }
+
+  addAccount(): void {
+    this.accountMenuOpen = false;
+    this.auth.logout();
+    void this.router.navigate(['/login'], { queryParams: { addAccount: '1' } });
+  }
+  openProfile(): void {
+    this.profileMenuOpen = false;
+    void this.router.navigate(['/perfil']);
+  }
+  accountTypeLabel(account: Usuario): string {
+    const labels: Record<Usuario['tipo'], string> = {
+      cliente: 'Cliente',
+      prestador: 'Prestador',
+      profissional: 'Profissional',
+      admin: 'Administrador',
+    };
+    return labels[account.tipo];
+  }
 }

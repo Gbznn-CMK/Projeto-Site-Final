@@ -138,6 +138,7 @@ svg {
   border-bottom: 1px solid #edf0f7;
   font-size: 16px;
 }
+.avatar-edit svg { fill: currentColor; stroke: none; width: 18px; height: 18px; }
 
 .contato {
   display: flex;
@@ -227,6 +228,8 @@ svg {
   border: 1px solid #edf0f7;
   border-radius: 12px;
 }
+.btn-editar svg { fill: currentColor; stroke: none; }
+.btn-editar:hover { background: var(--azul); color: var(--branco); }
 
 .agendamentos-lista {
   display: flex;
@@ -367,6 +370,7 @@ svg {
   height: 30px;
   color: #21834a;
 }
+.atalho:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(20, 40, 120, 0.12); }
 
 /* ---------- Modal ---------- */
 .modal-backdrop {
