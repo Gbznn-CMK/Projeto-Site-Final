@@ -47,6 +47,7 @@ export class AuthService {
       sub: usuario._id.toString(),
       email: usuario.email,
       perfil: usuario.perfil,
+      perfis: [...new Set([usuario.perfil, ...(usuario.perfis ?? [])])],
     };
 
     const accessToken = await this.jwtService.signAsync(payload);

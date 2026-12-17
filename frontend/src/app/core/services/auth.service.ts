@@ -174,6 +174,7 @@ export class AuthService {
 
     const saved = this.getSavedAccounts();
     const updated = [user, ...saved.filter((item) => item.id !== user.id)]
+      .map(({ password: _password, ...account }) => account)
       .filter((item) => item.tipo !== 'admin')
       .slice(0, 8);
     storage.setItem(this.ACCOUNTS_KEY, JSON.stringify(updated));

@@ -34,7 +34,9 @@ export class RolesGuard implements CanActivate {
       throw new UnauthorizedException('Usuário não autenticado.');
     }
 
-    if (!roles.includes(usuario.perfil as UserRole)) {
+    const perfis = new Set([usuario.perfil, ...(usuario.perfis ?? [])]);
+
+    if (!roles.some((role) => perfis.has(role))) {
       throw new ForbiddenException(
         'Você não possui permissão para acessar este recurso.',
       );

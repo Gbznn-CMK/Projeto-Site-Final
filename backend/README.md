@@ -80,6 +80,9 @@ Professional and establishment averages and counts are refreshed with MongoDB
 aggregation after an evaluation is created, edited, or removed.
 
 Global validation rejects unknown fields and transforms request DTOs.
+Professionals are linked to an existing active user by e-mail. A user can be
+linked to multiple establishments; the legacy `perfil` remains intact while
+the additional `profissional` role is stored in `perfis`.
 
 ## Tests
 

@@ -104,6 +104,7 @@ export class AvaliacoesService {
         .sort({ criadoEm: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
+        .populate('clienteId', 'nome')
         .exec(),
       this.avaliacaoModel.countDocuments(query).exec(),
     ]);
