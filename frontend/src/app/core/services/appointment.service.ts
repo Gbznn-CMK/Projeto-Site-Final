@@ -77,38 +77,35 @@ export class AppointmentService {
 
   create(agendamento: Agendamento): Observable<Agendamento> {
     return new Observable((observer) => {
-      setTimeout(() => {
-        // Check if time slot is available
-        if (
-          !this.isTimeSlotAvailable(
-            agendamento.prestadorId,
-            agendamento.dataHora,
-            agendamento.duracao,
-          )
-        ) {
-          observer.error(new Error('Horário inválido ou não está disponível'));
-          return;
-        }
+      if (
+        !this.isTimeSlotAvailable(
+          agendamento.prestadorId,
+          agendamento.dataHora,
+          agendamento.duracao,
+        )
+      ) {
+        observer.error(new Error('Horário inválido ou não está disponível'));
+        return;
+      }
 
-        if (new Date(agendamento.dataHora).getTime() <= Date.now()) {
-          observer.error(new Error('O agendamento deve ser feito para um horário futuro'));
-          return;
-        }
+      if (new Date(agendamento.dataHora).getTime() <= Date.now()) {
+        observer.error(new Error('O agendamento deve ser feito para um horário futuro'));
+        return;
+      }
 
-        const agendamentos = this.getAgendamentos();
-        const newAgendamento: Agendamento = {
-          ...agendamento,
-          id: `agend-${Date.now()}`,
-          status: 'pendente',
-          dataCadastro: new Date().toISOString(),
-        };
+      const agendamentos = this.getAgendamentos();
+      const newAgendamento: Agendamento = {
+        ...agendamento,
+        id: `agend-${Date.now()}`,
+        status: 'pendente',
+        dataCadastro: new Date().toISOString(),
+      };
 
-        agendamentos.push(newAgendamento);
-        this.saveAgendamentos(agendamentos);
+      agendamentos.push(newAgendamento);
+      this.saveAgendamentos(agendamentos);
 
-        observer.next(newAgendamento);
-        observer.complete();
-      }, 500);
+      observer.next(newAgendamento);
+      observer.complete();
     });
   }
 

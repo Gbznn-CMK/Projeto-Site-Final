@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Usuario } from '../../core/models/types';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
@@ -14,6 +15,21 @@ export class ProviderLayout {
   private readonly router = inject(Router);
   collapsed = false;
   profileMenuOpen = false;
+  accountMenuOpen = false;
+
+  get savedAccounts(): Usuario[] {
+    const saved = this.auth.getSavedAccounts();
+    const current = this.auth.currentUser();
+    if (current && !saved.some((account) => account.id === current.id)) {
+      return [current, ...saved];
+    }
+    return saved;
+  }
+
+  get currentUserId(): string {
+    return this.auth.currentUser()?.id || '';
+  }
+
   get userName(): string {
     return this.auth.currentUser()?.nome || 'Prestador';
   }
@@ -29,6 +45,46 @@ export class ProviderLayout {
   toggleProfileMenu(): void {
     this.profileMenuOpen = !this.profileMenuOpen;
   }
+
+  switchAccount(): void {
+    this.profileMenuOpen = false;
+    this.accountMenuOpen = true;
+  }
+
+  selectAccount(account: Usuario): void {
+    if (account.id === this.auth.currentUser()?.id) {
+      this.accountMenuOpen = false;
+      return;
+    }
+
+    if (this.auth.switchAccount(account)) {
+      this.accountMenuOpen = false;
+      const routes: Record<Usuario['tipo'], string> = {
+        cliente: '/home-cliente',
+        prestador: '/home-prestador',
+        profissional: '/home-profissional',
+        admin: '/login',
+      };
+      void this.router.navigate([routes[account.tipo]]);
+    }
+  }
+
+  addAccount(): void {
+    this.accountMenuOpen = false;
+    this.auth.logout();
+    void this.router.navigate(['/login'], { queryParams: { addAccount: '1' } });
+  }
+
+  accountTypeLabel(account: Usuario): string {
+    const labels: Record<Usuario['tipo'], string> = {
+      cliente: 'Cliente',
+      prestador: 'Prestador',
+      profissional: 'Profissional',
+      admin: 'Administrador',
+    };
+    return labels[account.tipo];
+  }
+
   logout(): void {
     this.auth.logout();
     void this.router.navigate(['/login']);

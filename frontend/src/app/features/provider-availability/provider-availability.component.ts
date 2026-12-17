@@ -2,17 +2,27 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@ang
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Disponibilidade } from '../../core/models/types';
-import { AuthService } from '../../core/services/auth.service';
 import { AvailabilityService } from '../../core/services/availability.service';
+import { AuthService } from '../../core/services/auth.service';
 import { ProviderService } from '../../core/services/provider.service';
 
 interface HorarioDisponivel {
-  id: number;
+  id: string;
   dia: string;
   inicio: string;
   fim: string;
   ativo: boolean;
 }
+
+const DIAS_SEMANA = [
+  'Segunda-feira',
+  'Terça-feira',
+  'Quarta-feira',
+  'Quinta-feira',
+  'Sexta-feira',
+  'Sábado',
+  'Domingo',
+];
 
 @Component({
   selector: 'app-provider-availability',
@@ -24,19 +34,13 @@ interface HorarioDisponivel {
 export class ProviderAvailabilityComponent implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly auth = inject(AuthService);
-  private readonly providerService = inject(ProviderService);
-  private readonly availabilityService = inject(AvailabilityService);
-  private prestadorId = '';
+  private readonly prestadorService = inject(ProviderService);
+  private readonly disponibilidadeService = inject(AvailabilityService);
 
-  readonly editingId = signal<number | null>(null);
+  readonly editingId = signal<string | null>(null);
   readonly savedMessage = signal('');
-  readonly horarios = signal<HorarioDisponivel[]>([
-    { id: 1, dia: 'Segunda-feira', inicio: '09:00', fim: '18:00', ativo: true },
-    { id: 2, dia: 'Terça-feira', inicio: '09:00', fim: '18:00', ativo: true },
-    { id: 3, dia: 'Quarta-feira', inicio: '09:00', fim: '18:00', ativo: true },
-    { id: 4, dia: 'Quinta-feira', inicio: '09:00', fim: '18:00', ativo: true },
-    { id: 5, dia: 'Sexta-feira', inicio: '09:00', fim: '17:00', ativo: true },
-  ]);
+  readonly horarios = signal<HorarioDisponivel[]>([]);
+  private prestadorId: string | null = null;
 
   readonly availabilityForm = this.formBuilder.nonNullable.group({
     dia: ['Segunda-feira', Validators.required],
@@ -45,23 +49,30 @@ export class ProviderAvailabilityComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.auth.getCurrentUser().subscribe((user) => {
-      if (!user) return;
-      this.providerService.getByUsuarioId(user.id).subscribe((provider) => {
-        if (!provider) return;
-        this.prestadorId = provider.id;
-        this.availabilityService.getDisponibilidadesForPrestador(provider.id).subscribe((items) => {
-          this.horarios.set(
-            items.map((item) => ({
-              id: Number(item.id.replace(/\D/g, '')) || Date.now(),
-              dia: this.dayName(item.diaSemana),
-              inicio: item.horaInicio,
-              fim: item.horaFim,
-              ativo: item.ativo,
-            })),
-          );
+    this.auth.getCurrentUser().subscribe({
+      next: (user) => {
+        if (!user) {
+          this.savedMessage.set('Entre na sua conta de prestador para configurar os horários.');
+          return;
+        }
+
+        this.prestadorService.getByUsuarioId(user.id).subscribe({
+          next: (prestador) => {
+            if (!prestador) {
+              this.savedMessage.set('Não foi possível localizar o perfil do prestador.');
+              return;
+            }
+
+            this.prestadorId = prestador.id;
+            this.disponibilidadeService.getDisponibilidadesForPrestador(prestador.id).subscribe({
+              next: (disponibilidades) => this.horarios.set(disponibilidades.map((item) => this.toHorario(item))),
+              error: () => this.savedMessage.set('Não foi possível carregar os horários salvos.'),
+            });
+          },
+          error: () => this.savedMessage.set('Não foi possível carregar o perfil do prestador.'),
         });
-      });
+      },
+      error: () => this.savedMessage.set('Não foi possível identificar sua conta.'),
     });
   }
 
@@ -78,19 +89,17 @@ export class ProviderAvailabilityComponent implements OnInit {
     }
 
     const editingId = this.editingId();
-    if (editingId === null) {
-      this.horarios.update((items) => [...items, { ...value, id: Date.now(), ativo: true }]);
-      this.savedMessage.set('Horário criado com sucesso.');
-    } else {
-      this.horarios.update((items) =>
-        items.map((item) => (item.id === editingId ? { ...item, ...value } : item)),
-      );
-      this.savedMessage.set('Horário atualizado com sucesso.');
+    if (!this.prestadorId) {
+      this.savedMessage.set('Não foi possível salvar: perfil do prestador não encontrado.');
+      return;
     }
 
+    const updated = editingId === null
+      ? [...this.horarios(), { ...value, id: `disp-${Date.now()}`, ativo: true }]
+      : this.horarios().map((item) => (item.id === editingId ? { ...item, ...value } : item));
+
+    this.persistirHorarios(updated, editingId === null ? 'Horário criado com sucesso.' : 'Horário atualizado com sucesso.');
     this.cancelEdit();
-    this.persistHorarios();
-    window.setTimeout(() => this.savedMessage.set(''), 3000);
   }
 
   editAvailability(schedule: HorarioDisponivel): void {
@@ -103,19 +112,19 @@ export class ProviderAvailabilityComponent implements OnInit {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  removeAvailability(id: number): void {
-    this.horarios.update((items) => items.filter((item) => item.id !== id));
+  removeAvailability(id: string): void {
+    const updated = this.horarios().filter((item) => item.id !== id);
+    this.persistirHorarios(updated, 'Horário removido com sucesso.');
     if (this.editingId() === id) {
       this.cancelEdit();
     }
-    this.persistHorarios();
   }
 
-  toggleAvailability(id: number): void {
-    this.horarios.update((items) =>
-      items.map((item) => (item.id === id ? { ...item, ativo: !item.ativo } : item)),
+  toggleAvailability(id: string): void {
+    const updated = this.horarios().map((item) =>
+      item.id === id ? { ...item, ativo: !item.ativo } : item,
     );
-    this.persistHorarios();
+    this.persistirHorarios(updated, 'Disponibilidade atualizada com sucesso.');
   }
 
   cancelEdit(): void {
@@ -123,24 +132,41 @@ export class ProviderAvailabilityComponent implements OnInit {
     this.availabilityForm.reset({ dia: 'Segunda-feira', inicio: '09:00', fim: '18:00' });
   }
 
-  private persistHorarios(): void {
-    if (!this.prestadorId) return;
-    const disponibilidades: Disponibilidade[] = this.horarios().map((item) => ({
-      id: `disp-${this.prestadorId}-${this.dayNumber(item.dia)}-${item.id}`,
-      prestadorId: this.prestadorId,
-      diaSemana: this.dayNumber(item.dia),
-      horaInicio: item.inicio,
-      horaFim: item.fim,
-      ativo: item.ativo,
-    }));
-    this.availabilityService.updateDisponibilidades(this.prestadorId, disponibilidades).subscribe();
+  private persistirHorarios(horarios: HorarioDisponivel[], mensagem: string): void {
+    if (!this.prestadorId) {
+      this.savedMessage.set('Não foi possível salvar: perfil do prestador não encontrado.');
+      return;
+    }
+
+    const disponibilidades = horarios.map((horario) => this.toDisponibilidade(horario));
+    this.disponibilidadeService.updateDisponibilidades(this.prestadorId, disponibilidades).subscribe({
+      next: () => {
+        this.horarios.set(horarios);
+        this.savedMessage.set(mensagem);
+        window.setTimeout(() => this.savedMessage.set(''), 3000);
+      },
+      error: () => this.savedMessage.set('Não foi possível salvar os horários. Tente novamente.'),
+    });
   }
 
-  private dayNumber(day: string): number {
-    return ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'].indexOf(day);
+  private toHorario(disponibilidade: Disponibilidade): HorarioDisponivel {
+    return {
+      id: disponibilidade.id,
+      dia: DIAS_SEMANA[disponibilidade.diaSemana] ?? DIAS_SEMANA[0],
+      inicio: disponibilidade.horaInicio,
+      fim: disponibilidade.horaFim,
+      ativo: disponibilidade.ativo,
+    };
   }
 
-  private dayName(day: number): string {
-    return ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'][day] || 'Segunda-feira';
+  private toDisponibilidade(horario: HorarioDisponivel): Disponibilidade {
+    return {
+      id: horario.id,
+      prestadorId: this.prestadorId ?? '',
+      diaSemana: Math.max(DIAS_SEMANA.indexOf(horario.dia), 0),
+      horaInicio: horario.inicio,
+      horaFim: horario.fim,
+      ativo: horario.ativo,
+    };
   }
 }

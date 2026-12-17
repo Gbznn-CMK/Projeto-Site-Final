@@ -1,0 +1,100 @@
+<section class="finance-page">
+	<header class="page-heading">
+		<div>
+			<span class="eyebrow">ÁREA DO PRESTADOR</span>
+			<h1>Financeiro</h1>
+			<p>Veja como estão os ganhos do seu negócio ao longo do tempo.</p>
+		</div>
+		<div class="secure-note" aria-label="Dados atualizados com atendimentos concluídos">
+			<span class="secure-icon" aria-hidden="true">↗</span>
+			<span>Visão financeira</span>
+		</div>
+	</header>
+
+	<section class="summary-grid" aria-label="Resumo dos ganhos">
+		<article class="summary-card summary-card-main">
+			<div class="summary-icon" aria-hidden="true">R$</div>
+			<div>
+				<span class="summary-label">Ganhos no período</span>
+				<strong class="summary-value">{{ formatarMoeda(totalPeriodo) }}</strong>
+				<span class="summary-caption">{{ nomePeriodo }} · somente serviços concluídos</span>
+			</div>
+		</article>
+
+		<article class="summary-card">
+			<div class="summary-icon summary-icon-orders" aria-hidden="true">✓</div>
+			<div>
+				<span class="summary-label">Atendimentos concluídos</span>
+				<strong class="summary-value">{{ quantidadeAtendimentos }}</strong>
+				<span class="summary-caption">no período selecionado</span>
+			</div>
+		</article>
+
+		<article class="summary-card">
+			<div class="summary-icon summary-icon-average" aria-hidden="true">⌁</div>
+			<div>
+				<span class="summary-label">Valor médio por atendimento</span>
+				<strong class="summary-value">{{ formatarMoeda(ticketMedio) }}</strong>
+				<span class="summary-caption">média dos serviços concluídos</span>
+			</div>
+		</article>
+	</section>
+
+	<section class="chart-card" aria-labelledby="earnings-chart-title">
+		<div class="chart-header">
+			<div>
+				<span class="eyebrow">ACOMPANHAMENTO</span>
+				<h2 id="earnings-chart-title">Ganhos {{ nomePeriodo.toLowerCase() }}</h2>
+				<p>Valores recebidos pelos atendimentos concluídos.</p>
+			</div>
+			<div class="period-tabs" role="group" aria-label="Selecionar período do gráfico">
+				@for (periodo of periodos; track periodo.valor) {
+					<button
+						type="button"
+						[class.active]="periodoSelecionado === periodo.valor"
+						[attr.aria-pressed]="periodoSelecionado === periodo.valor"
+						(click)="periodoSelecionado = periodo.valor"
+					>
+						{{ periodo.rotulo }}
+					</button>
+				}
+			</div>
+		</div>
+
+		<div class="chart-total">
+			<strong>{{ formatarMoeda(totalPeriodo) }}</strong>
+			<span>total {{ nomePeriodo.toLowerCase() }}</span>
+		</div>
+
+		<div class="chart-plot" [class.chart-plot-annual]="periodoSelecionado === 'ano'">
+			<div class="chart-grid-lines" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+			<div class="chart-bars" role="img" [attr.aria-label]="'Gráfico de ganhos ' + nomePeriodo.toLowerCase()">
+				@for (ponto of pontosGrafico; track $index) {
+					<div class="chart-column" [title]="ponto.rotulo + ': ' + formatarMoeda(ponto.valor)">
+						<div class="bar-track">
+							<div
+								class="bar-fill"
+								[style.height.%]="ponto.altura"
+								[class.bar-fill-empty]="ponto.valor === 0"
+								[attr.aria-label]="ponto.rotulo + ': ' + formatarMoeda(ponto.valor)"
+							></div>
+						</div>
+						<span class="bar-label">{{ ponto.rotulo }}</span>
+					</div>
+				}
+			</div>
+		</div>
+
+		@if (carregando) {
+			<p class="chart-message" role="status">Carregando seus dados financeiros…</p>
+		} @else if (quantidadeAtendimentos === 0) {
+			<p class="chart-message">Ainda não há ganhos registrados neste período. Seus atendimentos concluídos aparecerão aqui.</p>
+		}
+	</section>
+
+	<p class="finance-footnote">
+		<span aria-hidden="true">ⓘ</span>
+		Os valores são calculados com base nos atendimentos marcados como concluídos.
+	</p>
+</section>
+

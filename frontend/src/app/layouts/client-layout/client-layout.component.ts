@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Usuario } from '../../core/models/types';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
@@ -14,6 +15,21 @@ export class ClientLayout {
   private readonly router = inject(Router);
   collapsed = false;
   profileMenuOpen = false;
+  accountMenuOpen = false;
+
+  get savedAccounts(): Usuario[] {
+    const saved = this.auth.getSavedAccounts();
+    const current = this.auth.currentUser();
+    if (current && !saved.some((account) => account.id === current.id)) {
+      return [current, ...saved];
+    }
+    return saved;
+  }
+
+  get currentUserId(): string {
+    return this.auth.currentUser()?.id || '';
+  }
+
   get userName(): string {
     return this.auth.currentUser()?.nome || 'Cliente';
   }

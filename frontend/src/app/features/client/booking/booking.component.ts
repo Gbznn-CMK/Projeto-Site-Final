@@ -1,7 +1,8 @@
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import {
   Agendamento,
   MetodoPagamento,
@@ -46,7 +47,6 @@ export class BookingComponent implements OnInit {
 
   constructor(
     private route: ActivatedRoute,
-    private router: Router,
     private prestadorService: ProviderService,
     private servicoService: ServiceCatalogService,
     private disponibilidadeService: AvailabilityService,
@@ -112,6 +112,11 @@ export class BookingComponent implements OnInit {
     this.errorMessage = '';
   }
 
+  onDateChange(newDate: string) {
+    this.date = newDate;
+    this.loadTimeSlots();
+  }
+
   loadTimeSlots() {
     const requestId = ++this.slotsRequest;
     const requestDate = this.date;
@@ -120,10 +125,12 @@ export class BookingComponent implements OnInit {
     this.errorMessage = '';
     if (!requestDate || !this.selectedService || !this.prestador) {
       this.loadingSlots = false;
+      this.changeDetector.markForCheck();
       return;
     }
 
     this.loadingSlots = true;
+    this.changeDetector.markForCheck();
     const selectedDate = new Date(`${requestDate}T00:00:00`);
     this.disponibilidadeService
       .getHorariosDisponiveis(
@@ -146,16 +153,6 @@ export class BookingComponent implements OnInit {
           this.changeDetector.markForCheck();
         },
       });
-  }
-
-  onDateInput(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.onDateChange(input.value);
-  }
-
-  onDateChange(value: string): void {
-    this.date = value;
-    this.loadTimeSlots();
   }
 
   confirmBooking() {
@@ -185,16 +182,17 @@ export class BookingComponent implements OnInit {
       notas: this.notes.trim() || undefined,
     };
 
-    this.agendamentoService.create(agendamento).subscribe({
-      next: (created) => {
-        this.saving = false;
-        this.successMessage = `Agendamento criado com sucesso. Código: ${created.id}`;
-      },
-      error: (error) => {
-        this.saving = false;
-        this.errorMessage = error.message || 'Não foi possível criar o agendamento.';
-      },
-    });
+    this.agendamentoService
+      .create(agendamento)
+      .pipe(finalize(() => (this.saving = false)))
+      .subscribe({
+        next: (created) => {
+          this.successMessage = `Agendamento criado com sucesso. Código: ${created.id}`;
+        },
+        error: (error) => {
+          this.errorMessage = error.message || 'Não foi possível criar o agendamento.';
+        },
+      });
   }
 
   private setLoadError(message: string) {

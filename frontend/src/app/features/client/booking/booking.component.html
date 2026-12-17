@@ -51,11 +51,10 @@
         <span>Data do atendimento</span>
         <input
           type="date"
+          [(ngModel)]="date"
+          (ngModelChange)="onDateChange($event)"
           name="date"
           [min]="minimumDate"
-          [value]="date"
-          (input)="onDateInput($event)"
-          (change)="onDateInput($event)"
         />
       </label>
 
@@ -68,9 +67,11 @@
             *ngFor="let slot of timeSlots"
             [class.selected]="selectedTime === slot.hora"
             [disabled]="!slot.disponivel"
+            [attr.aria-pressed]="selectedTime === slot.hora"
             (click)="selectedTime = slot.hora"
           >
-            {{ slot.hora }}
+            <span class="slot-time">{{ slot.hora }}</span>
+            <span class="slot-check" aria-hidden="true">{{ selectedTime === slot.hora ? '✓' : '' }}</span>
           </button>
         </div>
         <p class="empty-state" *ngIf="!loadingSlots && !timeSlots.length">
@@ -127,7 +128,7 @@
           Voltar
         </button>
         <button class="btn btn-success" [disabled]="saving" (click)="confirmBooking()">
-          {{ saving ? 'Confirmando...' : 'Confirmar agendamento' }}
+          {{ saving ? 'Salvando...' : 'Finalizar agendamento' }}
         </button>
       </div>
     </ng-container>

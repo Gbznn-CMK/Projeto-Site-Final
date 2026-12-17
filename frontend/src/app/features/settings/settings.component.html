@@ -46,7 +46,7 @@
         </div>
 
         <p class="error-message" *ngIf="errorMessage">{{ errorMessage }}</p>
-        <p class="success-message" *ngIf="successMessage">{{ successMessage }}</p>
+        <p class="success-message" *ngIf="successMessage" role="status" aria-live="polite">{{ successMessage }}</p>
 
         <div class="form-actions">
           <button class="btn btn-primary" type="submit" [disabled]="settingsForm.invalid || saving">
@@ -121,7 +121,7 @@
         <div class="form-actions"><button type="button" class="btn btn-primary" (click)="showSavedMessage()">Salvar privacidade</button></div>
       </section>
 
-      <p class="success-message panel-message" *ngIf="activeSection !== 'conta' && successMessage">{{ successMessage }}</p>
+      <p class="success-message panel-message" *ngIf="activeSection !== 'conta' && successMessage" role="status" aria-live="polite">{{ successMessage }}</p>
     </div>
   </div>
 </section>

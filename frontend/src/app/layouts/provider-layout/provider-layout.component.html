@@ -36,6 +36,11 @@
             >Minha loja</span
           ></a
         >
+        <a class="nav-item" routerLink="/financeiro" routerLinkActive="active"
+          ><img class="nav-icon" src="/img/fincance_branco.png" alt="" /><span class="label"
+            >Financeiro</span
+          ></a
+        >
       </div>
       <div class="nav-group">
         <div class="nav-label">SUPORTE</div>
@@ -75,6 +80,7 @@
         <div class="profile-popover">
           <strong>{{ userName }}</strong
           ><span>Perfil do prestador</span
+          ><button type="button" (click)="switchAccount()">Trocar de conta</button
           ><button type="button" (click)="logout()">Sair da conta</button>
         </div>
       }
