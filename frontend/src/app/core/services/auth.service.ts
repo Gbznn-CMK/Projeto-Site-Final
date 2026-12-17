@@ -143,7 +143,20 @@ export class AuthService {
     return this.currentUser$.value?.tipo === type;
   }
 
-  updateProfile(updates: Pick<Usuario, 'nome' | 'sobrenome' | 'email' | 'telefone' | 'cpf' | 'foto'>): Observable<Usuario> {
+  updateProfile(
+    updates: Pick<
+      Usuario,
+      | 'nome'
+      | 'sobrenome'
+      | 'email'
+      | 'telefone'
+      | 'cpf'
+      | 'foto'
+      | 'descricaoProfissional'
+      | 'tempoExperiencia'
+      | 'empresaAfiliada'
+    >,
+  ): Observable<Usuario> {
     return new Observable((observer) => {
       const currentUser = this.currentUser$.value;
       if (!currentUser) {
@@ -174,6 +187,7 @@ export class AuthService {
 
     const saved = this.getSavedAccounts();
     const updated = [user, ...saved.filter((item) => item.id !== user.id)]
+      .map(({ password: _password, ...account }) => account)
       .filter((item) => item.tipo !== 'admin')
       .slice(0, 8);
     storage.setItem(this.ACCOUNTS_KEY, JSON.stringify(updated));

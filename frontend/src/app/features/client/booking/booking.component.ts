@@ -1,7 +1,7 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import {
   Agendamento,
@@ -26,6 +26,7 @@ import { CurrencyPipe, DurationPipe } from '../../../shared/pipes/formatting.pip
   styleUrl: './booking.component.css',
 })
 export class BookingComponent implements OnInit {
+  private readonly changeDetector = inject(ChangeDetectorRef);
   prestador?: Prestador;
   servicos: Servico[] = [];
   selectedService?: Servico;
@@ -36,24 +37,21 @@ export class BookingComponent implements OnInit {
   selectedTime = '';
   payment: MetodoPagamento = 'pix';
   notes = '';
-  minimumDate = this.formatLocalDate(new Date());
+  minimumDate = this.toDateInputValue(new Date());
   loading = true;
   loadingSlots = false;
   saving = false;
-  private timeSlotRequest = 0;
   errorMessage = '';
   successMessage = '';
+  private slotsRequest = 0;
 
   constructor(
-    private changeDetectorRef: ChangeDetectorRef,
     private route: ActivatedRoute,
-    private router: Router,
     private prestadorService: ProviderService,
     private servicoService: ServiceCatalogService,
     private disponibilidadeService: AvailabilityService,
     private agendamentoService: AppointmentService,
     private authService: AuthService,
-    private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit() {
@@ -93,11 +91,19 @@ export class BookingComponent implements OnInit {
 
   selectService(servico: Servico) {
     this.selectedService = servico;
+    if (this.step === 2 && this.date) {
+      this.loadTimeSlots();
+    }
   }
 
   nextStep() {
-    if (this.step === 1 && this.selectedService) this.step = 2;
-    else if (this.step === 2 && this.date && this.selectedTime) this.step = 3;
+    if (this.step === 1 && this.selectedService) {
+      this.step = 2;
+      if (!this.date) this.date = this.minimumDate;
+      setTimeout(() => this.loadTimeSlots(), 0);
+    } else if (this.step === 2 && this.date && this.selectedTime) {
+      this.step = 3;
+    }
     this.errorMessage = '';
   }
 
@@ -106,33 +112,26 @@ export class BookingComponent implements OnInit {
     this.errorMessage = '';
   }
 
-  onDateInput(event: Event) {
-    const input = event.target as HTMLInputElement;
-    if (input.value === this.date) return;
-    this.onDateChange(input.value);
-  }
-
   onDateChange(newDate: string) {
     this.date = newDate;
     this.loadTimeSlots();
   }
 
   loadTimeSlots() {
+    const requestId = ++this.slotsRequest;
+    const requestDate = this.date;
     this.selectedTime = '';
     this.timeSlots = [];
     this.errorMessage = '';
-
-    const requestId = ++this.timeSlotRequest;
-    if (!this.date || !this.selectedService || !this.prestador) {
+    if (!requestDate || !this.selectedService || !this.prestador) {
       this.loadingSlots = false;
-      this.changeDetectorRef.markForCheck();
+      this.changeDetector.markForCheck();
       return;
     }
 
     this.loadingSlots = true;
-    this.changeDetectorRef.markForCheck();
-
-    const selectedDate = new Date(`${this.date}T00:00:00`);
+    this.changeDetector.markForCheck();
+    const selectedDate = new Date(`${requestDate}T00:00:00`);
     this.disponibilidadeService
       .getHorariosDisponiveis(
         this.prestador.id,
@@ -142,18 +141,16 @@ export class BookingComponent implements OnInit {
       )
       .subscribe({
         next: (slots) => {
-          if (requestId !== this.timeSlotRequest) return;
+          if (requestId !== this.slotsRequest || this.date !== requestDate) return;
           this.timeSlots = slots;
           this.loadingSlots = false;
-          this.changeDetectorRef.markForCheck();
-          this.changeDetectorRef.detectChanges();
+          this.changeDetector.markForCheck();
         },
         error: () => {
-          if (requestId !== this.timeSlotRequest) return;
+          if (requestId !== this.slotsRequest || this.date !== requestDate) return;
           this.errorMessage = 'Não foi possível carregar os horários.';
           this.loadingSlots = false;
-          this.changeDetectorRef.markForCheck();
-          this.changeDetectorRef.detectChanges();
+          this.changeDetector.markForCheck();
         },
       });
   }
@@ -203,7 +200,7 @@ export class BookingComponent implements OnInit {
     this.loading = false;
   }
 
-  private formatLocalDate(date: Date): string {
+  private toDateInputValue(date: Date): string {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
