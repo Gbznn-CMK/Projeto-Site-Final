@@ -125,23 +125,38 @@ export class AgendamentosService {
   }
 
   async findMine(actor: JwtPayload) {
+    const filters: Record<string, unknown>[] = [];
+    const actorId = new Types.ObjectId(actor.sub);
+    if (this.hasProfile(actor, 'cliente')) {
+      filters.push({ clienteId: actorId });
+    }
     if (this.hasProfile(actor, 'profissional')) {
       const profissionais = await this.profissionalModel
-        .find({ usuarioId: actor.sub, ativo: true })
+        .find({ usuarioId: actorId, ativo: true })
         .select('_id')
         .exec();
-      return this.agendamentoModel
-        .find({
-          $or: [
-            { clienteId: actor.sub },
-            { profissionalId: { $in: profissionais.map((p) => p._id) } },
-          ],
-        })
-        .sort({ dataHora: -1 })
-        .exec();
+      if (profissionais.length > 0) {
+        filters.push({
+          profissionalId: {
+            $in: profissionais.map((professional) => professional._id),
+          },
+        });
+      }
     }
+    if (this.hasProfile(actor, 'prestador')) {
+      const establishments = await this.estabelecimentoModel
+        .find({ proprietarioId: actorId, ativo: true })
+        .select('_id')
+        .exec();
+      if (establishments.length > 0) {
+        filters.push({
+          estabelecimentoId: { $in: establishments.map((item) => item._id) },
+        });
+      }
+    }
+    if (filters.length === 0) return [];
     return this.agendamentoModel
-      .find({ clienteId: actor.sub })
+      .find({ $or: filters })
       .sort({ dataHora: -1 })
       .exec();
   }

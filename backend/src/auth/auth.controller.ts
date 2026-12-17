@@ -39,7 +39,7 @@ export class AuthController {
 
   @Post('register')
   @Throttle({ default: { limit: 5, ttl: 60_000, blockDuration: 60_000 } })
-  @ApiOperation({ summary: 'Cadastrar um novo cliente' })
+  @ApiOperation({ summary: 'Cadastrar um novo cliente ou prestador' })
   @ApiResponse({ status: 201, description: 'Conta criada com sucesso.' })
   @ApiResponse({ status: 409, description: 'E-mail já cadastrado.' })
   register(@Body() createUserDto: CreateUserDto) {

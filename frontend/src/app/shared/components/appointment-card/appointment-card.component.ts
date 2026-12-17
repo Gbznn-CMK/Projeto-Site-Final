@@ -15,26 +15,10 @@ export class AppointmentCardComponent {
   @Input() agendamento!: Agendamento;
   @Input() providerName = 'Prestador';
   @Input() serviceName = 'Serviço';
-  @Input() isUpcoming = true;
 
-  @Output() view = new EventEmitter<Agendamento>();
-  @Output() reschedule = new EventEmitter<Agendamento>();
   @Output() cancel = new EventEmitter<Agendamento>();
-  @Output() confirmCompletion = new EventEmitter<Agendamento>();
-
-  onView() {
-    this.view.emit(this.agendamento);
-  }
-
-  onReschedule() {
-    this.reschedule.emit(this.agendamento);
-  }
 
   onCancel() {
     this.cancel.emit(this.agendamento);
-  }
-
-  onConfirmCompletion() {
-    this.confirmCompletion.emit(this.agendamento);
   }
 }

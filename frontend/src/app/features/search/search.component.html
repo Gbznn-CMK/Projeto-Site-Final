@@ -38,22 +38,31 @@
 @if (locationMessage) {
   <p class="location-message" role="status">{{ locationMessage }}</p>
 }
+@if (errorMessage) {
+  <p class="error-message" role="alert">{{ errorMessage }}</p>
+}
 
-<div class="resultados-info">{{ prestadoresFiltrados.length }} prestador(es) encontrado(s)</div>
-
-@if (prestadoresFiltrados.length > 0) {
-  <div class="provider-grid">
-    @for (prestador of prestadoresFiltrados; track prestador.id) {
-      <app-provider-card
-        [provider]="toProviderCard(prestador)"
-        [favorite]="prestador.favorito"
-        (favoriteChange)="toggleFavorito(prestador, $event)"
-      />
-    }
-  </div>
+@if (loading) {
+  <p class="loading-state" role="status">Carregando serviços e profissionais...</p>
 } @else {
-  <div class="sem-resultados">
-    <p>Nenhum prestador encontrado para essa busca.</p>
-    <button class="btn-limpar" (click)="limparBusca()">Limpar filtros</button>
+  <div class="resultados-info">
+    {{ prestadoresFiltrados.length }} estabelecimento(s) encontrado(s)
   </div>
+
+  @if (prestadoresFiltrados.length > 0) {
+    <div class="provider-grid">
+      @for (prestador of prestadoresFiltrados; track prestador.id) {
+        <app-provider-card
+          [provider]="toProviderCard(prestador)"
+          [favorite]="prestador.favorito"
+          (favoriteChange)="toggleFavorito(prestador, $event)"
+        />
+      }
+    </div>
+  } @else {
+    <div class="sem-resultados">
+      <p>Nenhum estabelecimento encontrado para essa busca.</p>
+      <button class="btn-limpar" (click)="limparBusca()">Limpar filtros</button>
+    </div>
+  }
 }

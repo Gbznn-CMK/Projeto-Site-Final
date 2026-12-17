@@ -6,12 +6,12 @@ export interface Usuario {
   nome: string;
   sobrenome?: string;
   email: string;
-  telefone: string;
+  telefone?: string;
   cpf?: string;
   foto?: string;
   tipo: TipoUsuario;
+  perfis?: TipoUsuario[];
   dataCadastro?: string;
-  password?: string; // Only for internal use, not exposed in API responses
 }
 
 // Provider types
@@ -25,6 +25,18 @@ export interface Prestador {
   horarioFuncionamento: string; // e.g., "09:00-18:00"
   foto?: string;
   fotos?: string[];
+  proprietarioId?: string;
+  enderecoEstruturado?: {
+    rua: string;
+    numero: string;
+    bairro: string;
+    cidade: string;
+    estado: string;
+    cep: string;
+    complemento?: string;
+  };
+  mediaAvaliacao?: number;
+  totalAvaliacoes?: number;
   cep?: string;
   latitude?: number;
   longitude?: number;
@@ -35,6 +47,7 @@ export interface Prestador {
 export interface Servico {
   id: string;
   prestadorId: string;
+  estabelecimentoId?: string;
   nome: string;
   categoria?: string;
   descricao: string;
@@ -42,6 +55,15 @@ export interface Servico {
   preco: number;
   ativo: boolean;
   dataCadastro?: string;
+  profissionais?: ProfissionalServico[];
+}
+
+export interface ProfissionalServico {
+  id: string;
+  usuarioId: string;
+  especialidade: string;
+  bio?: string;
+  foto?: string;
 }
 
 // Appointment types
@@ -57,17 +79,18 @@ export interface Agendamento {
   id: string;
   clienteId: string;
   prestadorId: string;
+  estabelecimentoId?: string;
   profissionalId?: string;
   servicoId: string;
   servicoNome?: string;
   profissionalNome?: string;
   dataHora: string; // ISO 8601 format
   duracao: number; // minutes
+  duracaoMinutos?: number;
   status: StatusAgendamento;
-  pagamento: MetodoPagamento;
+  pagamento?: MetodoPagamento;
   valor: number;
   notas?: string;
-  clienteConfirmouConclusao?: boolean;
   dataCadastro?: string;
 }
 
@@ -131,13 +154,7 @@ export interface CadastroRequest {
   nome: string;
   email: string;
   password: string;
-  telefone: string;
-  tipo: TipoUsuario;
-  // For prestador type
-  nomeEstabelecimento?: string;
-  categoria?: string;
-  endereco?: string;
-  horarioFuncionamento?: string;
+  tipo: 'cliente' | 'prestador';
 }
 
 // Time slot interface

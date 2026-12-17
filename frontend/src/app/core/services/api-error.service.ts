@@ -11,10 +11,24 @@ export class ApiErrorService {
     if (error.status === 0) return 'Não foi possível conectar à API.';
     if (error.status === 401) return 'Sua sessão expirou. Entre novamente.';
     if (error.status === 403) return 'Você não tem permissão para esta ação.';
+    const backendMessage = error.error?.message;
+    if (error.status === 409) {
+      return (
+        this.toMessage(backendMessage) ??
+        'Este horário ou registro já está em uso. Atualize os dados e tente novamente.'
+      );
+    }
+    if (error.status === 400 || error.status === 422) {
+      const validationMessage = this.toMessage(backendMessage);
+      if (validationMessage) return validationMessage;
+      return 'Revise os dados informados e tente novamente.';
+    }
 
-    const message = error.error?.message;
+    return this.toMessage(backendMessage) ?? fallback;
+  }
+
+  private toMessage(message: unknown): string | undefined {
     if (Array.isArray(message)) return message.join(' ');
-    if (typeof message === 'string') return message;
-    return fallback;
+    return typeof message === 'string' ? message : undefined;
   }
 }

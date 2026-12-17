@@ -62,19 +62,6 @@
               <span>Quero oferecer meus serviços </span>
             </button>
 
-            <button
-              type="button"
-              class="user-type-option"
-              [class.selected]="registerForm.controls.tipoUsuario.value === 'profissional'"
-              [attr.aria-pressed]="registerForm.controls.tipoUsuario.value === 'profissional'"
-              (click)="selectUserType('profissional')"
-            >
-              <span class="user-type-icon" aria-hidden="true"><img class="icon-login" src="/img/pranchetas.svg"></span>
-
-              <strong>Sou profissional</strong>
-
-              <span>Quero atender em um estabelecimento</span>
-            </button>
           </div>
 
           @if (
@@ -185,7 +172,9 @@
           }
         </div>
 
-        <button class="primary-button" type="submit">Criar conta</button>
+        <button class="primary-button" type="submit" [disabled]="loading">
+          {{ loading ? 'Criando conta...' : 'Criar conta' }}
+        </button>
       </form>
       @if (registerMessage) {
         <p class="success-message" role="status" aria-live="polite">

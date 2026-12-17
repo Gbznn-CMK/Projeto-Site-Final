@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, HostListener,inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, inject, OnInit } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService, Notificacao } from '../../core/services/notification.service';
-import { UserService } from '../../core/services/user.service';
+import { ProviderService } from '../../core/services/provider.service';
 import { Usuario } from '../../core/models/types';
 
 @Component({
@@ -16,7 +16,7 @@ export class ProviderLayout  implements OnInit{
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly notificationService = inject(NotificationService);
-  private readonly userService = inject(UserService);
+  private readonly providerService = inject(ProviderService);
 
   collapsed = false;
   profileMenuOpen = false;
@@ -25,15 +25,20 @@ export class ProviderLayout  implements OnInit{
   notificacoes: Notificacao[] = [];
 
     ngOnInit(): void {
-    const userEmail = this.auth.currentUser()?.email;
-    if (!userEmail) return;
-
-    this.userService.getByEmail(userEmail).subscribe((user) => {
+      const user = this.auth.currentUser();
       if (!user) return;
-      this.notificationService.paraUsuario(user.id, 'prestador').subscribe((notificacoes) => {
-        this.notificacoes = notificacoes;
+      this.providerService.getByUsuarioId(user.id).subscribe({
+        next: (provider) => {
+          if (!provider) return;
+          this.notificationService.paraUsuario(provider.id, 'prestador').subscribe({
+            next: (notificacoes) => (this.notificacoes = notificacoes),
+            error: () => (this.notificacoes = []),
+          });
+        },
+        error: () => {
+          this.notificacoes = [];
+        },
       });
-    });
   }
 
   get userName(): string {

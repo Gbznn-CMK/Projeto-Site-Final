@@ -1,8 +1,8 @@
 # NaHora
 
-Aplicação web para encontrar prestadores de serviços, consultar serviços disponíveis e realizar agendamentos. O projeto também possui um fluxo separado para prestadores gerenciarem agenda, disponibilidade e serviços.
+Aplicação Angular para encontrar estabelecimentos e profissionais, reservar serviços, avaliar atendimentos concluídos e gerenciar a agenda do prestador pela API NestJS.
 
-> **Estado atual:** a API NestJS está em `backend/`. As telas Angular existentes ainda usam dados mockados e `localStorage`; os novos recursos HTTP da API são uma base para migrar os fluxos de tela.
+O fluxo principal usa a API em `backend/`. A sessão persiste somente o JWT e os dados básicos e seguros do usuário; os dados de catálogo e agendamento são carregados do backend.
 
 ## Para começar rapidamente
 
@@ -13,14 +13,25 @@ Aplicação web para encontrar prestadores de serviços, consultar serviços dis
 
 ### Instalação e execução
 
-Na raiz do repositório:
+Instale e inicie o backend em um terminal:
 
 ```bash
+cd backend
+npm install
+npm run start:dev
+```
+
+Configure `MONGODB_URI`, `JWT_SECRET` e `FRONTEND_URL` no `backend/.env`. Para desenvolvimento local, `FRONTEND_URL` deve incluir `http://localhost:4200`.
+
+Em outro terminal, inicie o frontend:
+
+```bash
+cd frontend
 npm install
 npm start
 ```
 
-Abra `http://localhost:4200/`. O servidor de desenvolvimento recarrega a aplicação automaticamente após alterações.
+Abra `http://localhost:4200/`. A URL base da API é configurada em `src/environments/environment.ts`; o Swagger fica em `http://localhost:3000/api`.
 
 Comandos disponíveis:
 
@@ -29,7 +40,7 @@ Comandos disponíveis:
 | `npm start` | Inicia o servidor local em modo de desenvolvimento |
 | `npm run build` | Gera o build de produção em `dist/` |
 | `npm run watch` | Gera o build continuamente em modo de desenvolvimento |
-| `npm test` | Executa os testes unitários com Vitest |
+| `npm test -- --watch=false` | Executa os testes unitários com Vitest |
 
 O projeto também pode ser executado usando diretamente o Angular CLI, por exemplo `npx ng serve`.
 
@@ -38,48 +49,32 @@ O projeto também pode ser executado usando diretamente o Angular CLI, por exemp
 ### Cliente
 
 1. Acessa a página inicial e pesquisa prestadores por categoria ou texto.
-2. Consulta o perfil do prestador e seus serviços.
-3. Escolhe um serviço, data, horário e método de pagamento.
-4. Acompanha, confirma ou cancela agendamentos.
-5. Gerencia favoritos, perfil, configurações e chamados de suporte.
+2. Consulta estabelecimentos, serviços e profissionais associados.
+3. Escolhe o serviço, o profissional e uma data/hora; a API valida conflitos ao reservar.
+4. Acompanha e cancela agendamentos permitidos.
+5. Avalia atendimentos concluídos.
 
 ### Prestador
 
-1. Acessa a área de prestador.
-2. Cadastra e edita serviços.
-3. Define horários de disponibilidade e bloqueios.
-4. Consulta a agenda e atualiza o andamento dos agendamentos.
-5. Gerencia o perfil do estabelecimento e acessa suporte/configurações.
+1. Cria uma conta de prestador e cadastra o estabelecimento.
+2. Cadastra, edita ou desativa serviços e associa profissionais existentes.
+3. Consulta seus agendamentos em `GET /agendamentos/me`.
+4. Confirma, conclui ou cancela agendamentos conforme o status.
 
-## Contas de demonstração
-
-Todas as contas mockadas usam a senha `12345678`.
-
-| Perfil | E-mail |
-| --- | --- |
-| Cliente | `ana@example.com` |
-| Cliente | `carlos@example.com` |
-| Prestador | `joao@barbearia.com` |
-| Prestador | `maria@salon.com` |
-| Prestador | `fernanda@nails.com` |
-| Prestador | `roberto@tecnico.com` |
-| Prestador | `sofia@estetica.com` |
-| Prestador | `lucas@foto.com` |
-
-As contas e os demais dados iniciais são definidos em [`src/app/core/data/`](./Projeto-Site-Final/src/app/core/data/). Não use essas credenciais ou a implementação de token em produção.
+O cadastro público aceita perfis `cliente` e `prestador`. Profissionais entram por vínculo do estabelecimento com um usuário existente; não podem elevar o próprio perfil pelo formulário público.
 
 ## Arquitetura do código
 
-O código da aplicação está em [`Projeto-Site-Final/src/`](./Projeto-Site-Final/src/).
+O código da aplicação está em [`src/`](./src/).
 
 ```text
 src/
 ├── app/
 │   ├── core/
-│   │   ├── data/       # Dados mockados e inicialização do localStorage
+│   │   ├── data/       # Fixtures ainda usadas por recursos sem endpoint no backend
 │   │   ├── guards/     # Regras de acesso por autenticação e perfil
 │   │   ├── models/     # Interfaces, tipos e constantes de domínio
-│   │   ├── services/   # Autenticação, usuários, agenda, serviços e suporte
+│   │   ├── services/   # API HTTP, sessão, autenticação e serviços de domínio
 │   │   └── utils/      # Utilitários compartilhados, incluindo storage
 │   ├── features/       # Telas e fluxos específicos de cliente/prestador
 │   ├── layouts/        # Estruturas de navegação de cliente e prestador
@@ -92,17 +87,17 @@ src/
 
 ### Onde fazer cada alteração
 
-- **Regra de domínio ou contrato de dados:** comece por [`src/app/core/models/types.ts`](./Projeto-Site-Final/src/app/core/models/types.ts).
-- **Dados de demonstração:** altere os arquivos em [`src/app/core/data/`](./Projeto-Site-Final/src/app/core/data/); `mock-data.ts` centraliza a exportação e inicialização.
-- **Persistência e comportamento de negócio:** reutilize ou altere os serviços em [`src/app/core/services/`](./Projeto-Site-Final/src/app/core/services/).
-- **Nova tela ou fluxo:** crie a feature em [`src/app/features/`](./Projeto-Site-Final/src/app/features/) e registre a rota em [`src/app/app.routes.ts`](./Projeto-Site-Final/src/app/app.routes.ts).
-- **Elementos usados por várias telas:** prefira [`src/app/shared/`](./Projeto-Site-Final/src/app/shared/) ou [`src/app/components/`](./Projeto-Site-Final/src/app/components/).
-- **Estilos globais:** [`src/styles.css`](./Projeto-Site-Final/src/styles.css) e [`src/app/shared/styles/global.css`](./Projeto-Site-Final/src/app/shared/styles/global.css).
+- **Regra de domínio ou contrato de dados:** comece por [`src/app/core/models/types.ts`](./src/app/core/models/types.ts).
+- **Integração HTTP:** use [`src/app/core/services/backend-api.service.ts`](./src/app/core/services/backend-api.service.ts) e mantenha os mapeamentos nos serviços de domínio.
+- **Persistência e comportamento de negócio:** reutilize ou altere os serviços em [`src/app/core/services/`](./src/app/core/services/).
+- **Nova tela ou fluxo:** crie a feature em [`src/app/features/`](./src/app/features/) e registre a rota em [`src/app/app.routes.ts`](./src/app/app.routes.ts).
+- **Elementos usados por várias telas:** prefira [`src/app/shared/`](./src/app/shared/) ou [`src/app/components/`](./src/app/components/).
+- **Estilos globais:** [`src/styles.css`](./src/styles.css) e [`src/app/shared/styles/global.css`](./src/app/shared/styles/global.css).
 - **Imagens e arquivos públicos:** [`public/`](./public/).
 
 ## Rotas relevantes
 
-As rotas são definidas em [`src/app/app.routes.ts`](./Projeto-Site-Final/src/app/app.routes.ts).
+As rotas são definidas em [`src/app/app.routes.ts`](./src/app/app.routes.ts).
 
 | Área | Rotas |
 | --- | --- |
@@ -114,16 +109,15 @@ As rotas são definidas em [`src/app/app.routes.ts`](./Projeto-Site-Final/src/ap
 
 O acesso às áreas de cliente e prestador depende do `authGuard` e do perfil retornado pelo `AuthService`. Há aliases de rotas antigas para preservar links existentes.
 
-## Dados e autenticação no protótipo
+## Sessão e limites atuais da API
 
-- Na primeira inicialização, [`initializeMockData`](./Projeto-Site-Final/src/app/core/data/mock-data.ts) grava os mocks no `localStorage`.
-- As chaves usam o prefixo `nahora_`, por exemplo `nahora_usuarios`, `nahora_prestadores` e `nahora_agendamentos`.
-- O login é simulado pelo [`AuthService`](./Projeto-Site-Final/src/app/core/services/auth.service.ts).
-- O token é um JWT falso, usado apenas para manter o identificador do usuário entre recarregamentos.
-- Alterações feitas pela interface ficam no navegador atual e não são compartilhadas com outros usuários.
-- Para restaurar os dados iniciais, remova as chaves `nahora_*` do armazenamento local do navegador e recarregue a aplicação.
+- Login e cadastro usam `/auth/login` e `/auth/register`; após o cadastro, o frontend autentica a conta pela API.
+- O `authInterceptor` envia o JWT como Bearer. Um `401` limpa a sessão e redireciona para o login.
+- A configuração inicial remove chaves antigas do protótipo que continham usuários, senhas ou registros mockados.
+- A API ainda não expõe endpoints para disponibilidade recorrente, atualização do perfil do usuário, favoritos ou suporte. A tela de disponibilidade e a edição do perfil informam essa limitação. Favoritos são salvos somente neste navegador e não sincronizam com a API; suporte permanece como protótipo local com dados de demonstração. Esses recursos não fazem parte dos fluxos integrados de autenticação, catálogo, agendamento e avaliação.
+- Os detalhes de agendamento retornados pela API incluem IDs, duração, preço, horário e status. Como o endpoint não disponibiliza dados pessoais de outros clientes, a agenda do prestador mostra um identificador curto do cliente.
 
-Durante SSR, o acesso ao armazenamento deve passar por [`getLocalStorage`](./Projeto-Site-Final/src/app/core/utils/storage.ts), pois `localStorage` não existe no ambiente do servidor.
+Durante SSR, o acesso ao armazenamento deve passar por [`getLocalStorage`](./src/app/core/utils/storage.ts), pois `localStorage` não existe no ambiente do servidor.
 
 ## Convenções para desenvolvimento
 
@@ -163,12 +157,4 @@ Ao finalizar:
 Este repositório é um projeto de desenvolvimento acadêmico/prototipal. Consulte os responsáveis pelo projeto antes de reutilizar código, imagens ou dados fora deste contexto.
 ## Conectar a API
 
-O endereço-base do backend fica em src/environments/environment.ts
-(apiUrl). Em desenvolvimento, o padrão é http://localhost:3000. O backend
-permite a origem do Angular quando FRONTEND_URL está configurada no
-backend/.env.
-
-As chamadas HTTP novas podem usar BackendApiService. O interceptor adiciona
-o token salvo em nahora_token; respostas 401 limpam a sessão e levam ao login.
-Respostas 403 permanecem disponíveis para a tela apresentar com
-ApiErrorService.
+O endereço-base fica em `src/environments/environment.ts` (`apiUrl`), com padrão `http://localhost:3000`. O backend precisa permitir a origem do Angular por `FRONTEND_URL` em `backend/.env`. Chamadas autenticadas usam o Bearer token pelo interceptor; `ApiErrorService` apresenta erros de conexão, autenticação, permissão, conflito e validação.

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, HostListener, inject, OnInit } from
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService, Notificacao } from '../../core/services/notification.service';
-import { UserService } from '../../core/services/user.service';
 import { Usuario } from '../../core/models/types';
 
 @Component({
@@ -16,7 +15,6 @@ export class ProfessionalLayout implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly notificationService = inject(NotificationService);
-  private readonly userService = inject(UserService);
 
   collapsed = false;
   profileMenuOpen = false;
@@ -25,14 +23,11 @@ export class ProfessionalLayout implements OnInit {
   notificacoes: Notificacao[] = [];
 
   ngOnInit(): void {
-    const userEmail = this.auth.currentUser()?.email;
-    if (!userEmail) return;
-
-    this.userService.getByEmail(userEmail).subscribe((user) => {
-      if (!user) return;
-      this.notificationService.paraUsuario(user.id, 'profissional').subscribe((notificacoes) => {
-        this.notificacoes = notificacoes;
-      });
+    const user = this.auth.currentUser();
+    if (!user) return;
+    this.notificationService.paraUsuario(user.id, 'profissional').subscribe({
+      next: (notificacoes) => (this.notificacoes = notificacoes),
+      error: () => (this.notificacoes = []),
     });
   }
 
@@ -121,10 +116,6 @@ export class ProfessionalLayout implements OnInit {
     this.accountMenuOpen = false;
     this.auth.logout();
     void this.router.navigate(['/login'], { queryParams: { addAccount: '1' } });
-  }
-
-  removeAccount(account: Usuario): void {
-    this.auth.removeSavedAccount(account.id);
   }
 
   private homeRouteFor(tipo: Usuario['tipo']): string {

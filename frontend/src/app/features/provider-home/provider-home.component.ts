@@ -6,8 +6,8 @@ import { AuthService } from '../../core/services/auth.service';
 import { Agendamento } from '../../core/models/types';
 import { AppointmentService } from '../../core/services/appointment.service';
 import { Notificacao, NotificationService } from '../../core/services/notification.service';
-import { UserService } from '../../core/services/user.service';
 import { ProviderService } from '../../core/services/provider.service';
+import { ApiErrorService } from '../../core/services/api-error.service';
 
 @Component({
   selector: 'app-provider-home',
@@ -21,8 +21,8 @@ export class ProviderHome implements OnInit {
     private readonly auth: AuthService,
     private readonly agendamentoService: AppointmentService,
     private readonly notificacaoService: NotificationService,
-    private readonly usuarioService: UserService,
     private readonly prestadorService: ProviderService,
+    private readonly apiErrors: ApiErrorService,
   ) {}
 
   searchTerm = '';
@@ -31,6 +31,7 @@ export class ProviderHome implements OnInit {
   selectedSort = 'relevance';
   notificationsOpen = false;
   notificacoes: Notificacao[] = [];
+  errorMessage = '';
 
   private agendamentos: Agendamento[] = [];
   private receita = 0;
@@ -41,19 +42,26 @@ export class ProviderHome implements OnInit {
       if (!user) return;
 
       this.prestadorNome = user.nome;
-
-      this.usuarioService.getByEmail(user.email).subscribe((coreUser) => {
-        if (!coreUser) return;
-        this.prestadorService.getByUsuarioId(coreUser.id).subscribe((prestador) => {
+      this.prestadorService.getByUsuarioId(user.id).subscribe({
+        next: (prestador) => {
           if (!prestador) return;
-          this.agendamentoService.getByPrestador(prestador.id).subscribe((agendamentos) => {
+          this.agendamentoService.getByPrestador(prestador.id).subscribe({
+            next: (agendamentos) => {
             this.agendamentos = agendamentos.filter((item) => item.status !== 'cancelado');
             this.receita = this.agendamentos.reduce((total, item) => total + item.valor, 0);
+            },
+            error: (error: unknown) => {
+              this.errorMessage = this.apiErrors.message(error, 'Não foi possível carregar a agenda.');
+            },
           });
           this.notificacaoService.paraUsuario(prestador.id, 'prestador').subscribe({
             next: (notificacoes) => (this.notificacoes = notificacoes),
+            error: () => (this.notificacoes = []),
           });
-        });
+        },
+        error: (error: unknown) => {
+          this.errorMessage = this.apiErrors.message(error, 'Não foi possível carregar o estabelecimento.');
+        },
       });
     });
   }

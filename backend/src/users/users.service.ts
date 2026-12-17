@@ -36,6 +36,7 @@ export class UsersService {
       nome: createUserDto.nome,
       email,
       senhaHash,
+      perfil: createUserDto.perfil ?? 'cliente',
     });
 
     return this.removerSenha(usuario);

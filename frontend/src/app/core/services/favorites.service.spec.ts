@@ -1,11 +1,33 @@
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { FavoritesService } from './favorites.service';
+import { ProviderService } from './provider.service';
 
 describe('FavoritesService', () => {
   let service: FavoritesService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: ProviderService,
+          useValue: {
+            getAll: () =>
+              of([
+                {
+                  id: 'prest-1',
+                  usuarioId: 'owner-1',
+                  nomeEstabelecimento: 'Barbearia Central',
+                  categoria: 'Barbearia',
+                  endereco: 'Rua de teste',
+                  horarioFuncionamento: 'Horário a confirmar',
+                },
+              ]),
+          },
+        },
+      ],
+    });
     service = TestBed.inject(FavoritesService);
   });
 

@@ -1,6 +1,5 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getModelToken } from '@nestjs/mongoose';
-import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Model } from 'mongoose';
@@ -19,36 +18,32 @@ import {
   Profissional,
   ProfissionalDocument,
 } from '../src/profissionais/schemas/profissionais.schema.js';
-import { User, UserDocument } from '../src/users/schemas/users.schema.js';
 
 describe('Appointments and evaluations flow (e2e)', () => {
   let app: INestApplication<App>;
   let mongoServer: MongoMemoryServer;
   let moduleFixture: TestingModule;
-  let jwtService: JwtService;
-  let userModel: Model<UserDocument>;
   let establishmentModel: Model<EstabelecimentoDocument>;
   let professionalModel: Model<ProfissionalDocument>;
   let ownerToken: string;
-  let ownerId: string;
   let clientToken: string;
   let serviceId: string;
   let professionalId: string;
 
-  const registerAndLogin = async (email: string) => {
+  const registerAndLogin = async (
+    email: string,
+    perfil: 'cliente' | 'prestador' = 'cliente',
+  ) => {
     const password = 'Senha123!';
     await request(app.getHttpServer())
       .post('/auth/register')
-      .send({ nome: email.split('@')[0], email, senha: password })
+      .send({ nome: email.split('@')[0], email, senha: password, perfil })
       .expect(201);
     const login = await request(app.getHttpServer())
       .post('/auth/login')
       .send({ email, senha: password })
       .expect(200);
-    return {
-      id: login.body.usuario._id as string,
-      token: login.body.access_token as string,
-    };
+    return { token: login.body.access_token as string };
   };
 
   const book = async (
@@ -99,8 +94,6 @@ describe('Appointments and evaluations flow (e2e)', () => {
     );
     await app.init();
 
-    jwtService = moduleFixture.get(JwtService);
-    userModel = moduleFixture.get(getModelToken(User.name));
     establishmentModel = moduleFixture.get(getModelToken(Estabelecimento.name));
     professionalModel = moduleFixture.get(getModelToken(Profissional.name));
     const evaluationModel = moduleFixture.get<Model<AvaliacaoDocument>>(
@@ -108,18 +101,8 @@ describe('Appointments and evaluations flow (e2e)', () => {
     );
     await evaluationModel.init();
 
-    const owner = await userModel.create({
-      nome: 'Prestador de teste',
-      email: 'dono-e2e@example.com',
-      senhaHash: 'hash',
-      perfil: 'prestador',
-    });
-    ownerId = owner._id.toString();
-    ownerToken = jwtService.sign({
-      sub: ownerId,
-      email: owner.email,
-      perfil: 'prestador',
-    });
+    const owner = await registerAndLogin('dono-e2e@example.com', 'prestador');
+    ownerToken = owner.token;
   }, 30000);
 
   afterAll(async () => {
@@ -184,6 +167,15 @@ describe('Appointments and evaluations flow (e2e)', () => {
       professionalId,
       2,
     );
+    await request(app.getHttpServer())
+      .get('/agendamentos/me')
+      .set('Authorization', 'Bearer ' + ownerToken)
+      .expect(200)
+      .expect(({ body }) =>
+        expect(
+          body.map((appointment: { _id: string }) => appointment._id),
+        ).toContain(appointmentId),
+      );
     await finish(appointmentId);
     const reviewResponse = await request(app.getHttpServer())
       .post('/avaliacoes')

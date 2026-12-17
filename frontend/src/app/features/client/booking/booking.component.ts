@@ -1,18 +1,11 @@
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import {
-  Agendamento,
-  MetodoPagamento,
-  Prestador,
-  Servico,
-  TimeSlot,
-  Usuario,
-} from '../../../core/models/types';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Agendamento, Prestador, ProfissionalServico, Servico } from '../../../core/models/types';
+import { ApiErrorService } from '../../../core/services/api-error.service';
 import { AppointmentService } from '../../../core/services/appointment.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { AvailabilityService } from '../../../core/services/availability.service';
 import { ProviderService } from '../../../core/services/provider.service';
 import { ServiceCatalogService } from '../../../core/services/service-catalog.service';
 import { CurrencyPipe, DurationPipe } from '../../../shared/pipes/formatting.pipes';
@@ -25,187 +18,147 @@ import { CurrencyPipe, DurationPipe } from '../../../shared/pipes/formatting.pip
   styleUrl: './booking.component.css',
 })
 export class BookingComponent implements OnInit {
-  private readonly changeDetector = inject(ChangeDetectorRef);
   prestador?: Prestador;
   servicos: Servico[] = [];
   selectedService?: Servico;
-  timeSlots: TimeSlot[] = [];
-  currentUser?: Usuario;
+  selectedProfessionalId = '';
+  currentUserName = '';
   step = 1;
-  date = '';
-  selectedTime = '';
-  payment: MetodoPagamento = 'pix';
-  notes = '';
-  minimumDate = this.toDateInputValue(new Date());
+  readonly minDateTime = this.minimumDateTime();
+  dataHora = this.minimumDateTime();
   loading = true;
-  loadingSlots = false;
   saving = false;
   errorMessage = '';
   successMessage = '';
-  private slotsRequest = 0;
+  createdAppointment?: Agendamento;
 
   constructor(
-    private route: ActivatedRoute,
-    private router: Router,
-    private prestadorService: ProviderService,
-    private servicoService: ServiceCatalogService,
-    private disponibilidadeService: AvailabilityService,
-    private agendamentoService: AppointmentService,
-    private authService: AuthService,
+    private readonly route: ActivatedRoute,
+    private readonly prestadorService: ProviderService,
+    private readonly servicoService: ServiceCatalogService,
+    private readonly agendamentoService: AppointmentService,
+    private readonly authService: AuthService,
+    private readonly apiErrors: ApiErrorService,
   ) {}
 
-  ngOnInit() {
-    const prestadorId = this.route.snapshot.paramMap.get('prestadorId');
+  ngOnInit(): void {
+    const establishmentId = this.route.snapshot.paramMap.get('prestadorId');
     const serviceId = this.route.snapshot.queryParamMap.get('servico');
-    this.currentUser = undefined;
+    const currentUser = this.authService.currentUser();
+    this.currentUserName = currentUser?.nome ?? '';
 
-    this.authService.getCurrentUser().subscribe((user) => (this.currentUser = user || undefined));
-
-    if (!prestadorId) {
-      this.errorMessage = 'Prestador não informado.';
+    if (!currentUser || currentUser.tipo !== 'cliente') {
+      this.errorMessage = 'Entre como cliente para agendar um atendimento.';
+      this.loading = false;
+      return;
+    }
+    if (!establishmentId) {
+      this.errorMessage = 'Estabelecimento não informado.';
       this.loading = false;
       return;
     }
 
-    this.prestadorService.getById(prestadorId).subscribe({
-      next: (prestador) => {
-        this.prestador = prestador;
-        if (!prestador) {
-          this.errorMessage = 'Não encontramos esse prestador.';
-          this.loading = false;
-          return;
-        }
-
-        this.servicoService.getByPrestador(prestador.id).subscribe({
-          next: (servicos) => {
-            this.servicos = servicos;
-            this.selectedService = servicos.find((servico) => servico.id === serviceId);
+    this.prestadorService.getById(establishmentId).subscribe({
+      next: (provider) => {
+        this.prestador = provider;
+        this.servicoService.getByPrestador(establishmentId).subscribe({
+          next: (services) => {
+            this.servicos = services;
+            this.selectedService = services.find((service) => service.id === serviceId) ?? services[0];
+            this.selectedProfessionalId = this.selectedService?.profissionais?.[0]?.id ?? '';
             this.loading = false;
           },
-          error: () => this.setLoadError('Não foi possível carregar os serviços.'),
+          error: (error: unknown) => this.setLoadError(error),
         });
       },
-      error: () => this.setLoadError('Não foi possível carregar o prestador.'),
+      error: (error: unknown) => this.setLoadError(error),
     });
   }
 
-  selectService(servico: Servico) {
-    this.selectedService = servico;
-    if (this.step === 2 && this.date) {
-      this.loadTimeSlots();
-    }
+  selectService(service: Servico): void {
+    this.selectedService = service;
+    this.selectedProfessionalId = service.profissionais?.[0]?.id ?? '';
   }
 
-  nextStep() {
-    if (this.step === 1 && this.selectedService) {
+  selectProfessional(professionalId: string): void {
+    this.selectedProfessionalId = professionalId;
+  }
+
+  nextStep(): void {
+    if (this.step === 1 && this.selectedService && this.selectedProfessionalId) {
       this.step = 2;
-      if (!this.date) this.date = this.minimumDate;
-      setTimeout(() => this.loadTimeSlots(), 0);
-    } else if (this.step === 2 && this.date && this.selectedTime) {
+      this.errorMessage = '';
+    } else if (this.step === 2 && this.isDateTimeValid()) {
       this.step = 3;
+      this.errorMessage = '';
     }
-    this.errorMessage = '';
   }
 
-  previousStep() {
+  previousStep(): void {
     this.step = Math.max(1, this.step - 1);
     this.errorMessage = '';
   }
 
-  loadTimeSlots() {
-    const requestId = ++this.slotsRequest;
-    const requestDate = this.date;
-    this.selectedTime = '';
-    this.timeSlots = [];
-    this.errorMessage = '';
-    if (!requestDate || !this.selectedService || !this.prestador) {
-      this.loadingSlots = false;
-      return;
-    }
-
-    this.loadingSlots = true;
-    const selectedDate = new Date(`${requestDate}T00:00:00`);
-    this.disponibilidadeService
-      .getHorariosDisponiveis(
-        this.prestador.id,
-        this.selectedService.id,
-        selectedDate,
-        this.selectedService.duracaoMinutos,
-      )
-      .subscribe({
-        next: (slots) => {
-          if (requestId !== this.slotsRequest || this.date !== requestDate) return;
-          this.timeSlots = slots;
-          this.loadingSlots = false;
-          this.changeDetector.markForCheck();
-        },
-        error: () => {
-          if (requestId !== this.slotsRequest || this.date !== requestDate) return;
-          this.errorMessage = 'Não foi possível carregar os horários.';
-          this.loadingSlots = false;
-          this.changeDetector.markForCheck();
-        },
-      });
-  }
-
-  onDateInput(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.onDateChange(input.value);
-  }
-
-  onDateChange(value: string): void {
-    this.date = value;
-    this.loadTimeSlots();
-  }
-
-  confirmBooking() {
-    if (
-      !this.currentUser ||
-      !this.prestador ||
-      !this.selectedService ||
-      !this.date ||
-      !this.selectedTime
-    ) {
-      this.errorMessage = 'Complete os dados do agendamento antes de confirmar.';
+  confirmBooking(): void {
+    if (!this.selectedService || !this.selectedProfessionalId || !this.isDateTimeValid()) {
+      this.errorMessage = 'Escolha o serviço, profissional e um horário futuro.';
       return;
     }
 
     this.saving = true;
     this.errorMessage = '';
-    const agendamento: Agendamento = {
-      id: '',
-      clienteId: this.currentUser.id,
-      prestadorId: this.prestador.id,
-      servicoId: this.selectedService.id,
-      dataHora: `${this.date}T${this.selectedTime}:00`,
-      duracao: this.selectedService.duracaoMinutos,
-      status: 'pendente',
-      pagamento: this.payment,
-      valor: this.selectedService.preco,
-      notas: this.notes.trim() || undefined,
-    };
-
-    this.agendamentoService.create(agendamento).subscribe({
-      next: (created) => {
-        this.saving = false;
-        this.successMessage = `Agendamento criado com sucesso. Código: ${created.id}`;
-      },
-      error: (error) => {
-        this.saving = false;
-        this.errorMessage = error.message || 'Não foi possível criar o agendamento.';
-      },
-    });
+    this.agendamentoService
+      .create({
+        servicoId: this.selectedService.id,
+        profissionalId: this.selectedProfessionalId,
+        dataHora: new Date(this.dataHora).toISOString(),
+      })
+      .subscribe({
+        next: (created) => {
+          this.createdAppointment = created;
+          this.successMessage = 'Agendamento criado com sucesso.';
+          this.saving = false;
+        },
+        error: (error: unknown) => {
+          this.errorMessage = this.apiErrors.message(
+            error,
+            'Não foi possível criar o agendamento.',
+          );
+          this.saving = false;
+        },
+      });
   }
 
-  private setLoadError(message: string) {
-    this.errorMessage = message;
-    this.loading = false;
+  get professionals(): ProfissionalServico[] {
+    return this.selectedService?.profissionais ?? [];
   }
 
-  private toDateInputValue(date: Date): string {
+  get selectedProfessional(): ProfissionalServico | undefined {
+    return this.professionals.find((professional) => professional.id === this.selectedProfessionalId);
+  }
+
+  private isDateTimeValid(): boolean {
+    const timestamp = new Date(this.dataHora).getTime();
+    return Number.isFinite(timestamp) && timestamp > Date.now();
+  }
+
+  private minimumDateTime(): string {
+    const date = new Date(Date.now() + 60_000);
+    date.setSeconds(0, 0);
+    return this.toDateTimeInputValue(date);
+  }
+
+  private toDateTimeInputValue(date: Date): string {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  }
+
+  private setLoadError(error: unknown): void {
+    this.errorMessage = this.apiErrors.message(error, 'Não foi possível carregar os dados para agendar.');
+    this.loading = false;
   }
 }

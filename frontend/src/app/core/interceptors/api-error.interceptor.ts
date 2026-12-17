@@ -3,10 +3,11 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { getLocalStorage } from '../utils/storage';
+import { SessionStoreService } from '../services/session-store.service';
 
 export const apiErrorInterceptor: HttpInterceptorFn = (request, next) => {
   const router = inject(Router);
+  const session = inject(SessionStoreService);
   return next(request).pipe(
     catchError((error: unknown) => {
       if (
@@ -14,7 +15,7 @@ export const apiErrorInterceptor: HttpInterceptorFn = (request, next) => {
         error instanceof HttpErrorResponse &&
         error.status === 401
       ) {
-        getLocalStorage()?.removeItem('nahora_token');
+        session.clear();
         void router.navigate(['/login']);
       }
       return throwError(() => error);
