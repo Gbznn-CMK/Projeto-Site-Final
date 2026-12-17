@@ -246,15 +246,19 @@ describe('Appointments and evaluations flow (e2e)', () => {
     await request(app.getHttpServer())
       .get('/avaliacoes?profissionalId=' + professionalId + '&page=1&limit=10')
       .expect(200)
-      .expect(({ body }) =>
-        expect(body.items[0]._id).toBe(reviewResponse.body._id),
-      );
+      .expect(({ body }) => {
+        expect(body.items[0]._id).toBe(reviewResponse.body._id);
+        expect(body.items[0]).not.toHaveProperty('clienteId');
+      });
 
-    await request(app.getHttpServer())
+    const updatedReview = await request(app.getHttpServer())
       .patch('/avaliacoes/' + reviewResponse.body._id)
       .set('Authorization', 'Bearer ' + client.token)
       .send({ notaProfissional: 3, comentario: 'Avaliação editada' })
       .expect(200);
+    expect(updatedReview.body.notaProfissional).toBe(3);
+    expect(updatedReview.body.notaEstabelecimento).toBe(4);
+    expect(updatedReview.body.comentario).toBe('Avaliação editada');
     const updatedProfessional = await professionalModel
       .findById(professionalId)
       .exec();

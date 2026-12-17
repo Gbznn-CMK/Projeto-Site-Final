@@ -79,7 +79,7 @@ export interface ApiAppointment {
 export interface ApiEvaluation {
   _id: string;
   agendamentoId: string;
-  clienteId: string;
+  clienteId?: string;
   profissionalId: string;
   estabelecimentoId: string;
   notaProfissional: number;
@@ -106,7 +106,12 @@ export class BackendApiService {
     return this.http.post<ApiLoginResponse>(this.baseUrl + '/auth/login', { email, senha });
   }
 
-  register(payload: { nome: string; email: string; senha: string; perfil: 'cliente' | 'prestador' }) {
+  register(payload: {
+    nome: string;
+    email: string;
+    senha: string;
+    perfil: 'cliente' | 'prestador';
+  }) {
     return this.http.post<ApiUser>(this.baseUrl + '/auth/register', payload);
   }
 
@@ -217,11 +222,7 @@ export class BackendApiService {
     return this.http.get<ApiAppointment[]>(this.baseUrl + '/agendamentos/me');
   }
 
-  createAppointment(payload: {
-    servicoId: string;
-    profissionalId: string;
-    dataHora: string;
-  }) {
+  createAppointment(payload: { servicoId: string; profissionalId: string; dataHora: string }) {
     return this.http.post<ApiAppointment>(this.baseUrl + '/agendamentos', payload);
   }
 

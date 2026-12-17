@@ -101,10 +101,10 @@ export class AvaliacoesService {
     const [items, total] = await Promise.all([
       this.avaliacaoModel
         .find(query)
+        .select('-clienteId')
         .sort({ criadoEm: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
-        .populate('clienteId', 'nome')
         .exec(),
       this.avaliacaoModel.countDocuments(query).exec(),
     ]);
