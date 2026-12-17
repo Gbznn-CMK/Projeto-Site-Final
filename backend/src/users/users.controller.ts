@@ -1,7 +1,5 @@
 import {
   Controller,
-  Post,
-  Body,
   Get,
   Param,
   UseGuards,
@@ -14,16 +12,11 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { Roles } from '../auth/decorators/roles.decorators.js';
 import { UsersService } from './users.service.js';
-import { CreateUserDto } from './dto/create-user.dto.js';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @Post()
-  create(@Body() createUserDto: CreateUserDto) {
-    return this.usersService.create(createUserDto);
-  }
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')

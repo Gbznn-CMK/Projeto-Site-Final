@@ -10,15 +10,21 @@ import { RolesGuard } from '../auth/guards/roles.guard.js';
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        secret: configService.getOrThrow<string>('JWT_SECRET'),
-        signOptions: {
-          expiresIn: configService.get<string>(
-            'JWT_EXPIRES_IN',
-            '1d',
-          ) as JwtSignOptions['expiresIn'],
-        },
-      }),
+      useFactory: (configService: ConfigService) => {
+        const secret = configService.getOrThrow<string>('JWT_SECRET');
+        if (secret.length < 32) {
+          throw new Error('JWT_SECRET deve ter pelo menos 32 caracteres.');
+        }
+        return {
+          secret,
+          signOptions: {
+            expiresIn: configService.get<string>(
+              'JWT_EXPIRES_IN',
+              '1d',
+            ) as JwtSignOptions['expiresIn'],
+          },
+        };
+      },
     }),
   ],
   providers: [JwtAuthGuard, RolesGuard],

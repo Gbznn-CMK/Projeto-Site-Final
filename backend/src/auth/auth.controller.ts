@@ -1,4 +1,13 @@
-import { Controller, Post, Body, Get, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  HttpCode,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import {
   ApiOperation,
   ApiResponse,
@@ -19,6 +28,8 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('login')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 60_000, blockDuration: 60_000 } })
   @ApiOperation({ summary: 'Realizar login de usuário' })
   @ApiResponse({ status: 200, description: 'Login realizado com sucesso.' })
   @ApiResponse({ status: 401, description: 'Credenciais inválidas.' })
@@ -27,6 +38,7 @@ export class AuthController {
   }
 
   @Post('register')
+  @Throttle({ default: { limit: 5, ttl: 60_000, blockDuration: 60_000 } })
   @ApiOperation({ summary: 'Cadastrar um novo cliente' })
   @ApiResponse({ status: 201, description: 'Conta criada com sucesso.' })
   @ApiResponse({ status: 409, description: 'E-mail já cadastrado.' })

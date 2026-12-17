@@ -41,6 +41,12 @@ export class Estabelecimento {
 
   @Prop({ default: true })
   ativo: boolean;
+
+  @Prop({ default: 0, min: 0, max: 5 })
+  mediaAvaliacao: number;
+
+  @Prop({ default: 0, min: 0 })
+  totalAvaliacoes: number;
 }
 
 export const EstabelecimentoSchema =
