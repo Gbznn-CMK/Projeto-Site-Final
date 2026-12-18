@@ -85,9 +85,43 @@ export class AuthService {
   }
 
   updateProfile(
-    _updates: Pick<Usuario, 'nome' | 'sobrenome' | 'email' | 'telefone' | 'cpf' | 'foto'>,
-  ): Observable<never> {
-    return throwError(() => new Error('A API ainda não permite atualizar os dados do usuário.'));
+    updates: Pick<
+      Usuario,
+      | 'nome'
+      | 'sobrenome'
+      | 'email'
+      | 'telefone'
+      | 'cpf'
+      | 'foto'
+      | 'descricaoProfissional'
+      | 'tempoExperiencia'
+      | 'empresaAfiliada'
+    >,
+  ): Observable<Usuario> {
+    const currentUser = this.currentUser$.value;
+    if (!currentUser) {
+      return throwError(() => new Error('Usuário não autenticado'));
+    }
+
+    return this.api
+      .updateCurrentUser({
+        nome: updates.nome,
+        sobrenome: updates.sobrenome,
+        email: updates.email,
+        telefone: updates.telefone,
+        cpf: updates.cpf,
+        descricaoProfissional: updates.descricaoProfissional,
+        tempoExperiencia: updates.tempoExperiencia,
+        empresaAfiliada: updates.empresaAfiliada,
+      })
+      .pipe(
+        map((apiUser) => ({
+          ...currentUser,
+          ...this.toUsuario(apiUser),
+          foto: updates.foto ?? currentUser.foto,
+        })),
+        tap((user) => this.session.updateUser(user)),
+      );
   }
 
   private toUsuario(user: ApiUser): Usuario {
@@ -97,6 +131,13 @@ export class AuthService {
       email: user.email,
       tipo: user.perfil,
       perfis: user.perfis ?? [user.perfil],
+      telefone: user.telefone,
+      sobrenome: user.sobrenome,
+      cpf: user.cpf,
+      descricaoProfissional: user.descricaoProfissional,
+      tempoExperiencia: user.tempoExperiencia,
+      empresaAfiliada: user.empresaAfiliada,
+      dataCadastro: user.criadoEm,
     };
   }
 }

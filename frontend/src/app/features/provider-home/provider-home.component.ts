@@ -8,6 +8,7 @@ import { AppointmentService } from '../../core/services/appointment.service';
 import { Notificacao, NotificationService } from '../../core/services/notification.service';
 import { ProviderService } from '../../core/services/provider.service';
 import { ApiErrorService } from '../../core/services/api-error.service';
+import { ServiceCatalogService } from '../../core/services/service-catalog.service';
 
 @Component({
   selector: 'app-provider-home',
@@ -23,6 +24,7 @@ export class ProviderHome implements OnInit {
     private readonly notificacaoService: NotificationService,
     private readonly prestadorService: ProviderService,
     private readonly apiErrors: ApiErrorService,
+    private readonly servicoService: ServiceCatalogService,
   ) {}
 
   searchTerm = '';
@@ -34,7 +36,7 @@ export class ProviderHome implements OnInit {
   errorMessage = '';
 
   private agendamentos: Agendamento[] = [];
-  private receita = 0;
+  private totalServicos = 0;
   private prestadorNome = 'Prestador';
 
   ngOnInit(): void {
@@ -47,11 +49,16 @@ export class ProviderHome implements OnInit {
           if (!prestador) return;
           this.agendamentoService.getByPrestador(prestador.id).subscribe({
             next: (agendamentos) => {
-            this.agendamentos = agendamentos.filter((item) => item.status !== 'cancelado');
-            this.receita = this.agendamentos.reduce((total, item) => total + item.valor, 0);
+              this.agendamentos = agendamentos.filter((item) => item.status !== 'cancelado');
             },
             error: (error: unknown) => {
               this.errorMessage = this.apiErrors.message(error, 'Não foi possível carregar a agenda.');
+            },
+          });
+          this.servicoService.getAllByPrestador(prestador.id).subscribe({
+            next: (servicos) => (this.totalServicos = servicos.length),
+            error: (error: unknown) => {
+              this.errorMessage = this.apiErrors.message(error, 'Não foi possível carregar os serviços.');
             },
           });
           this.notificacaoService.paraUsuario(prestador.id, 'prestador').subscribe({
@@ -67,11 +74,26 @@ export class ProviderHome implements OnInit {
   }
 
   get agendamentosAtivos(): number {
-    return this.agendamentos.length;
+    return this.agendamentos.filter(
+      (agendamento) => agendamento.status === 'pendente' || agendamento.status === 'confirmado',
+    ).length;
+  }
+
+  get aguardandoConfirmacao(): number {
+    return this.agendamentos.filter((agendamento) => agendamento.status === 'pendente').length;
+  }
+
+  get servicosCadastrados(): number {
+    return this.totalServicos;
   }
 
   get receitaPrevista(): string {
-    return this.receita.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const receita = this.agendamentos
+      .filter(
+        (agendamento) => agendamento.status === 'pendente' || agendamento.status === 'confirmado',
+      )
+      .reduce((total, agendamento) => total + agendamento.valor, 0);
+    return receita.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 
   get notificationCount(): number {

@@ -4,7 +4,9 @@ import { HydratedDocument } from 'mongoose';
 export type UserDocument = HydratedDocument<User>;
 export type UserProfile = 'cliente' | 'prestador' | 'profissional' | 'admin';
 
-@Schema({ timestamps: { createdAt: 'criadoEm', updatedAt: 'atualizadoEm' } })
+@Schema({
+  timestamps: { createdAt: 'criadoEm', updatedAt: 'atualizadoEm' },
+})
 export class User {
   @Prop({ required: true, trim: true })
   nome: string;
@@ -31,6 +33,30 @@ export class User {
 
   @Prop({ default: true })
   ativo: boolean;
+
+  @Prop({ trim: true })
+  telefone?: string;
+
+  @Prop({ trim: true })
+  sobrenome?: string;
+
+  @Prop({ trim: true })
+  cpf?: string;
+
+  @Prop({ trim: true })
+  descricaoProfissional?: string;
+
+  @Prop({ trim: true })
+  tempoExperiencia?: string;
+
+  @Prop({ trim: true })
+  empresaAfiliada?: string;
+
+  @Prop({ type: [Object], default: [] })
+  enderecos: Record<string, unknown>[];
+
+  @Prop({ type: Object, default: {} })
+  configuracoes: Record<string, unknown>;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

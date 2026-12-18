@@ -12,7 +12,7 @@ import { Usuario } from '../../core/models/types';
   styleUrl: './provider-layout.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ProviderLayout  implements OnInit{
+export class ProviderLayout implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly notificationService = inject(NotificationService);
@@ -24,40 +24,37 @@ export class ProviderLayout  implements OnInit{
   accountMenuOpen = false;
   notificacoes: Notificacao[] = [];
 
-    ngOnInit(): void {
-      const user = this.auth.currentUser();
-      if (!user) return;
-      this.providerService.getByUsuarioId(user.id).subscribe({
-        next: (provider) => {
-          if (!provider) return;
-          this.notificationService.paraUsuario(provider.id, 'prestador').subscribe({
-            next: (notificacoes) => (this.notificacoes = notificacoes),
-            error: () => (this.notificacoes = []),
-          });
-        },
-        error: () => {
-          this.notificacoes = [];
-        },
-      });
+  ngOnInit(): void {
+    const user = this.auth.currentUser();
+    if (!user) return;
+    this.providerService.getByUsuarioId(user.id).subscribe({
+      next: (provider) => {
+        if (!provider) return;
+        this.notificationService.paraUsuario(provider.id, 'prestador').subscribe({
+          next: (notificacoes) => (this.notificacoes = notificacoes),
+          error: () => (this.notificacoes = []),
+        });
+      },
+      error: () => {
+        this.notificacoes = [];
+      },
+    });
   }
 
   get userName(): string {
-  return this.auth.currentUser()?.nome || 'Prestador';
+    return this.auth.currentUser()?.nome || 'Prestador';
   }
   get userInitial(): string {
-  return this.userName.charAt(0).toUpperCase();
+    return this.userName.charAt(0).toUpperCase();
   }
   get userPhoto(): string {
-  return this.auth.currentUser()?.foto || '';
+    return this.auth.currentUser()?.foto || '';
   }
   get notificationCount(): number {
-  return this.notificacoes.length;
+    return this.notificacoes.length;
   }
   toggleSidebar(): void {
-  this.collapsed = !this.collapsed;
-  }
-  toggleProfileMenu(): void {
-  this.profileMenuOpen = !this.profileMenuOpen;
+    this.collapsed = !this.collapsed;
   }
   toggleNotifications(): void {
   this.notificationsOpen = !this.notificationsOpen;
@@ -86,6 +83,10 @@ export class ProviderLayout  implements OnInit{
 
   get currentUserId(): string {
     return this.auth.currentUser()?.id || '';
+  }
+
+  toggleProfileMenu(): void {
+    this.profileMenuOpen = !this.profileMenuOpen;
   }
 
   switchAccount(): void {
@@ -117,26 +118,6 @@ export class ProviderLayout  implements OnInit{
     void this.router.navigate(['/login'], { queryParams: { addAccount: '1' } });
   }
 
-  logout(): void {
-    this.auth.logout();
-    void this.router.navigate(['/login']);
-  }
-
-  openSupport(): void {
-    void this.router.navigate(['/suporte-prestador']);
-  }
-
-  openSettings(): void {
-    void this.router.navigate(['/configuracoes-prestador']);
-  }
-
-  @HostListener('document:click')
-  closeMenusOnOutsideClick(): void {
-    this.profileMenuOpen = false;
-    this.notificationsOpen = false;
-    this.accountMenuOpen = false;
-  }
-
   accountTypeLabel(account: Usuario): string {
     const labels: Record<Usuario['tipo'], string> = {
       cliente: 'Cliente',
@@ -145,5 +126,10 @@ export class ProviderLayout  implements OnInit{
       admin: 'Administrador',
     };
     return labels[account.tipo];
+  }
+
+  logout(): void {
+    this.auth.logout();
+    void this.router.navigate(['/login']);
   }
 }

@@ -24,8 +24,16 @@ export class CreateUserDto {
   @MinLength(6)
   senha: string;
 
-  @ApiPropertyOptional({ enum: ['cliente', 'prestador'], default: 'cliente' })
+  @ApiPropertyOptional({
+    enum: ['cliente', 'prestador', 'profissional'],
+    default: 'cliente',
+  })
   @IsOptional()
-  @IsIn(['cliente', 'prestador'])
-  perfil?: 'cliente' | 'prestador';
+  @IsIn(['cliente', 'prestador', 'profissional'])
+  perfil?: 'cliente' | 'prestador' | 'profissional';
+
+  @ApiPropertyOptional({ example: '21999990001' })
+  @IsOptional()
+  @IsString()
+  telefone?: string;
 }

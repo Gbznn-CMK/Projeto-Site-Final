@@ -1,9 +1,9 @@
 :root {
-  --azul-escuro: #0d1b7a;
-  --azul: #1a3fd6;
-  --azul-claro: #e4e9fb;
-  --texto-suave: #3b4a8f;
-  --fundo: #f4f7fe;
+  --azul-escuro: #09156a;
+  --azul: #1454e8;
+  --azul-claro: #dfe6ff;
+  --texto-suave: #30417e;
+  --fundo: #eef2fb;
   --branco: #ffffff;
   --verde: #1f9d55;
   --verde-claro: #d8f5e3;
@@ -112,17 +112,17 @@ svg {
   bottom: 24px;
   width: 40px;
   height: 40px;
-  border: 3px solid var(--branco);
+  border: 3px solid #e6ecfb;
   border-radius: 50%;
-  background: #1454e8;
-  color: var(--branco);
+  background: var(--branco);
+  color: #111827;
   display: grid;
   place-items: center;
   cursor: pointer;
   z-index: 2;
-  box-shadow: 0 3px 10px rgba(20, 84, 232, 0.25);
+  box-shadow: 0 3px 10px rgba(20, 40, 80, 0.18);
 }
-.avatar-edit svg { fill: currentColor; stroke: none; width: 18px; height: 18px; }
+.avatar-edit svg { fill: none; stroke: currentColor; stroke-width: 2; width: 18px; height: 18px; }
 
 .perfil-info { flex: 1; min-width: 0; }
 
@@ -138,6 +138,7 @@ svg {
   border-bottom: 1px solid #edf0f7;
   font-size: 16px;
 }
+.avatar-edit svg { fill: currentColor; stroke: none; width: 18px; height: 18px; }
 
 .contato {
   display: flex;
@@ -226,6 +227,31 @@ svg {
   padding: 14px;
   border: 1px solid #edf0f7;
   border-radius: 12px;
+}
+.btn-editar svg { fill: currentColor; stroke: none; }
+.btn-editar:hover { background: var(--azul); color: var(--branco); }
+
+.agendamentos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.agendamentos-loading,
+.agendamentos-vazios {
+  margin: 0;
+  padding: 24px 16px;
+  border: 1px solid #edf0f7;
+  border-radius: 12px;
+  text-align: center;
+  color: var(--texto-suave);
+}
+
+.agendamentos-vazios {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
 }
 
 .agendamento-img {
@@ -332,17 +358,19 @@ svg {
   gap: 18px;
   min-height: 58px;
   padding: 12px 28px;
-  border: 1px solid #edf0f7;
+  border: 1px solid #ccebd8;
   border-radius: 12px;
-  background: linear-gradient(90deg, #f3f6fd, var(--azul-claro));
-  color: var(--azul);
+  background: #f0faf3;
+  color: #176b3a;
   font-size: 15px;
   font-weight: 600;
 }
 .seguranca svg {
   width: 30px;
   height: 30px;
+  color: #21834a;
 }
+.atalho:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(20, 40, 120, 0.12); }
 
 /* ---------- Modal ---------- */
 .modal-backdrop {
@@ -408,6 +436,69 @@ svg {
   border-radius: 8px;
   color: #0d1b7a;
   background: #fff;
+}
+
+.profissional-sobre {
+  padding: 24px 28px;
+}
+
+.profissional-descricao {
+  margin: 0 0 20px;
+  color: var(--texto-suave);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.profissional-dados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.profissional-dados div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid #edf0f7;
+  border-radius: 12px;
+  background: #f8faff;
+}
+
+.profissional-dados span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #66739f;
+  font-size: 13px;
+}
+
+.profissional-dados span svg {
+  width: 18px;
+  height: 18px;
+  color: #75b9ef;
+  stroke-width: 2;
+}
+
+.profissional-dados strong {
+  color: var(--azul-escuro);
+  font-size: 16px;
+}
+
+.form-grid textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 96px;
+  padding: 10px 12px;
+  border: 1px solid #dfe5f3;
+  border-radius: 8px;
+  color: #0d1b7a;
+  font-family: inherit;
+  background: #fff;
+}
+
+.campo-descricao {
+  grid-column: 1 / -1;
 }
 
 .mensagem {
@@ -499,7 +590,8 @@ svg {
   }
 
   .atalhos,
-  .form-grid {
+  .form-grid,
+  .profissional-dados {
     grid-template-columns: 1fr;
   }
 }

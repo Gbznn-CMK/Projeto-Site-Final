@@ -225,10 +225,38 @@ h2 {
 .success-message {
   color: var(--color-success-dark);
   background: #e8f5e9;
+  border: 1px solid #b7dfbf;
+  box-shadow: 0 8px 20px rgba(23, 148, 94, 0.12);
+  animation: settings-success-in 280ms ease-out;
 }
 .panel-message {
   margin-top: var(--space-lg);
 }
+
+:host-context([data-theme='escuro']) .success-message {
+  color: #8ee7ba !important;
+  background: #173b2c !important;
+  border: 1px solid #245b43 !important;
+  box-shadow: 0 8px 22px rgba(23, 59, 44, 0.36);
+}
+
+@keyframes settings-success-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .success-message {
+    animation: none;
+  }
+}
+
 @media (max-width: 700px) {
   .settings-page {
     padding: 0;

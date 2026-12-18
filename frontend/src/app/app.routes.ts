@@ -52,10 +52,10 @@ export const routes: Routes = [
       { path: 'agenda-prestador', component: AgendaComponent },
       { path: 'servicos-prestador', component: ProviderServicesComponent },
       { path: 'disponibilidade-prestador', component: ProviderAvailabilityComponent },
+      { path: 'financeiro', component: ProviderFinance },
       { path: 'perfil-prestador', component: ClientProfileComponent },
       { path: 'suporte-prestador', component: ContactComponent },
       { path: 'configuracoes-prestador', component: SettingsComponent },
-      { path: 'financeiro', component: ProviderFinance },
     ],
   },
   {

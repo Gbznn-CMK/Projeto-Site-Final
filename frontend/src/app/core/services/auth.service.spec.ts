@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthService } from './auth.service';
+import { SessionStoreService } from './session-store.service';
 import { environment } from '../../../environments/environment';
 
 describe('AuthService', () => {
@@ -75,5 +76,55 @@ describe('AuthService', () => {
     expect(localStorage.getItem('nahora_token')).toBeNull();
     expect(localStorage.getItem('nahora_user')).toBeNull();
     expect(service.currentUser()).toBeNull();
+  });
+
+  it('updates the profile through the API and refreshes the safe session user', () => {
+    TestBed.inject(SessionStoreService).setSession('jwt-token', {
+      id: 'client-id',
+      nome: 'Cliente',
+      email: 'cliente@example.com',
+      tipo: 'cliente',
+    });
+
+    service
+      .updateProfile({
+        nome: 'Ana Souza',
+        sobrenome: 'Souza',
+        email: 'ana@example.com',
+        telefone: '21999990001',
+        cpf: '123.456.789-00',
+        foto: 'photo-url',
+        descricaoProfissional: 'Barbeira',
+        tempoExperiencia: '5 anos',
+        empresaAfiliada: 'Barbearia Central',
+      })
+      .subscribe((user) => {
+        expect(user.nome).toBe('Ana Souza');
+        expect(user.foto).toBe('photo-url');
+        expect(service.currentUser()?.telefone).toBe('21999990001');
+      });
+
+    http.expectOne(environment.apiUrl + '/users/me').flush({
+      _id: 'client-id',
+      nome: 'Ana Souza',
+      email: 'ana@example.com',
+      telefone: '21999990001',
+      sobrenome: 'Souza',
+      cpf: '123.456.789-00',
+      descricaoProfissional: 'Barbeira',
+      tempoExperiencia: '5 anos',
+      empresaAfiliada: 'Barbearia Central',
+      perfil: 'cliente',
+      perfis: ['cliente'],
+    });
+
+    const storedUser = JSON.parse(localStorage.getItem('nahora_user') ?? '{}') as Record<
+      string,
+      unknown
+    >;
+    expect(storedUser).toEqual(
+      expect.objectContaining({ id: 'client-id', nome: 'Ana Souza', telefone: '21999990001' }),
+    );
+    expect(storedUser).not.toHaveProperty('password');
   });
 });

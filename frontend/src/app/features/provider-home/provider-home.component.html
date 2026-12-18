@@ -4,6 +4,11 @@
     <h1>Meu painel</h1>
     <p>Acompanhe o movimento do seu negócio.</p>
   </div>
+
+  <div class="page-actions">
+    <a class="secondary-btn" routerLink="/cadastro-loja">Editar loja</a>
+    <a class="primary-btn" routerLink="/agenda-prestador">Ver agenda</a>
+  </div>
 </section>
 
 <section class="metrics-grid" aria-label="Resumo do negócio">
@@ -20,7 +25,7 @@
   <article class="metric-card">
     <div class="metric-copy">
       <span>Aguardando confirmação</span>
-      <strong>0</strong>
+      <strong>{{ aguardandoConfirmacao }}</strong>
     </div>
     <div class="metric-icon metric-icon-confirmation">
       <img src="/img/aguard-confir.png" alt="" />
@@ -30,7 +35,7 @@
   <article class="metric-card">
     <div class="metric-copy">
       <span>Serviços cadastrados</span>
-      <strong>0</strong>
+      <strong>{{ servicosCadastrados }}</strong>
     </div>
     <div class="metric-icon metric-icon-services">
       <img src="/img/servicos-cadas.png" alt="" />

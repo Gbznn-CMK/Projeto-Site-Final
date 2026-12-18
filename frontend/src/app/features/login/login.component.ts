@@ -37,7 +37,7 @@ export class LoginComponent {
     this.loading = true;
     this.loginMessage = '';
     this.auth.login(email, senha).subscribe({
-      next: ({ usuario }) => {
+      next: () => {
         this.loginMessage = 'Login realizado com sucesso!';
         this.loading = false;
         void this.router.navigate([this.auth.getLandingPath()]);

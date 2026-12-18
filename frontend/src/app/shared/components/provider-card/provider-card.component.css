@@ -14,7 +14,6 @@
 }
 
 .provider-card:hover {
-  border: 2px solid var(--color-success-light);
   transform: translateY(-2px);
   box-shadow: 0 10px 24px rgb(16 26 51 / 8%);
 }
@@ -240,6 +239,32 @@
 }
 
 :host(.client-home-provider-card) .provider-actions {
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+:host(.favorites-provider-card) {
+  height: 100%;
+}
+
+:host(.favorites-provider-card) .provider-card {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+
+:host(.favorites-provider-card) .provider-photo {
+  flex: 0 0 200px;
+}
+
+:host(.favorites-provider-card) .provider-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+:host(.favorites-provider-card) .provider-actions {
   margin-top: auto;
   padding-top: 16px;
 }

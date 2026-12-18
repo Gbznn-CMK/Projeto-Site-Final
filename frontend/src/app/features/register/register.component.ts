@@ -96,5 +96,4 @@ export class RegisterComponent {
 
     return senha === confirmarSenha ? null : { passwordsMismatch: true };
   }
-
 }

@@ -42,6 +42,12 @@ export class SessionStoreService {
     this.userSubject.next(safeUser);
   }
 
+  updateUser(user: Usuario): void {
+    const safeUser = this.safeUser(user);
+    this.storage?.setItem(USER_KEY, JSON.stringify(safeUser));
+    this.userSubject.next(safeUser);
+  }
+
   clear(): void {
     this.storage?.removeItem(TOKEN_KEY);
     this.storage?.removeItem(USER_KEY);
@@ -87,6 +93,16 @@ export class SessionStoreService {
       email: user.email,
       tipo: user.tipo,
       ...(user.perfis ? { perfis: user.perfis } : {}),
+      ...(user.sobrenome ? { sobrenome: user.sobrenome } : {}),
+      ...(user.telefone ? { telefone: user.telefone } : {}),
+      ...(user.cpf ? { cpf: user.cpf } : {}),
+      ...(user.foto ? { foto: user.foto } : {}),
+      ...(user.descricaoProfissional
+        ? { descricaoProfissional: user.descricaoProfissional }
+        : {}),
+      ...(user.tempoExperiencia ? { tempoExperiencia: user.tempoExperiencia } : {}),
+      ...(user.empresaAfiliada ? { empresaAfiliada: user.empresaAfiliada } : {}),
+      ...(user.dataCadastro ? { dataCadastro: user.dataCadastro } : {}),
     };
   }
 }

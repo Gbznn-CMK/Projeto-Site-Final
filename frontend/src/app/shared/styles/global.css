@@ -711,6 +711,16 @@ body,
   border: 1px solid #445068;
 }
 
+/* In dark mode, highlight only the provider card currently under the pointer. */
+:root[data-theme='escuro'] app-provider-card .provider-card:not(:hover) {
+  border-color: #30394a !important;
+}
+
+:root[data-theme='escuro'] app-provider-card .provider-card:hover {
+  border: 2px solid #66e196 !important;
+  box-shadow: 0 10px 24px rgba(102, 225, 150, 0.16) !important;
+}
+
 /* Provider registration and agenda dark fixes */
 :root[data-theme='escuro'] .store-registration,
 :root[data-theme='escuro'] .agenda-page {
@@ -795,4 +805,62 @@ body,
 :root[data-theme='escuro'] .profile-menu-btn:hover,
 :root[data-theme='escuro'] .profile-menu-btn:focus-visible {
   transform: none !important;
+}
+
+/* Dark-mode hover highlight for the client-home shortcut cards. */
+:root[data-theme='escuro'] .quick-row .quick-card:hover {
+  border-color: #22c55e !important;
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.4), 0 10px 24px rgba(16, 185, 129, 0.22) !important;
+}
+
+/* Calendar appointment chips need dark surfaces and readable status colors. */
+:root[data-theme='escuro'] app-calendar .calendar-event {
+  background: #26324a !important;
+  border-left-color: #7f9cff !important;
+  color: #f7f8fa !important;
+}
+
+:root[data-theme='escuro'] app-calendar .calendar-event strong,
+:root[data-theme='escuro'] app-calendar .calendar-event span {
+  color: #f7f8fa !important;
+}
+
+:root[data-theme='escuro'] app-calendar .calendar-event.status-pendente {
+  background: #3b2d16 !important;
+  border-left-color: #f0ad3d !important;
+}
+
+:root[data-theme='escuro'] app-calendar .calendar-event.status-pendente strong,
+:root[data-theme='escuro'] app-calendar .calendar-event.status-pendente span {
+  color: #ffe1a3 !important;
+}
+
+:root[data-theme='escuro'] app-calendar .calendar-event.status-confirmado {
+  background: #153b2d !important;
+  border-left-color: #36c98b !important;
+}
+
+:root[data-theme='escuro'] app-calendar .calendar-event.status-confirmado strong,
+:root[data-theme='escuro'] app-calendar .calendar-event.status-confirmado span {
+  color: #b7f3d4 !important;
+}
+
+:root[data-theme='escuro'] app-calendar .calendar-event.status-concluido {
+  background: #293447 !important;
+  border-left-color: #9aa8bd !important;
+}
+
+:root[data-theme='escuro'] app-calendar .calendar-event.status-concluido strong,
+:root[data-theme='escuro'] app-calendar .calendar-event.status-concluido span {
+  color: #d7dfeb !important;
+}
+
+:root[data-theme='escuro'] app-calendar .calendar-event.status-cancelado {
+  background: #422526 !important;
+  border-left-color: #f07171 !important;
+}
+
+:root[data-theme='escuro'] app-calendar .calendar-event.status-cancelado strong,
+:root[data-theme='escuro'] app-calendar .calendar-event.status-cancelado span {
+  color: #ffc2c2 !important;
 }

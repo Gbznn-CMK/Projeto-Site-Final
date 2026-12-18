@@ -10,6 +10,13 @@ export interface ApiUser {
   _id: string;
   nome: string;
   email: string;
+  telefone?: string;
+  sobrenome?: string;
+  cpf?: string;
+  descricaoProfissional?: string;
+  tempoExperiencia?: string;
+  empresaAfiliada?: string;
+  criadoEm?: string;
   perfil: ApiProfile;
   perfis?: ApiProfile[];
 }
@@ -121,6 +128,24 @@ export class BackendApiService {
 
   getUser(id: string) {
     return this.http.get<ApiUser>(this.baseUrl + '/users/' + id);
+  }
+
+  updateCurrentUser(
+    payload: Partial<
+      Pick<
+        ApiUser,
+        | 'nome'
+        | 'sobrenome'
+        | 'email'
+        | 'telefone'
+        | 'cpf'
+        | 'descricaoProfissional'
+        | 'tempoExperiencia'
+        | 'empresaAfiliada'
+      >
+    >,
+  ) {
+    return this.http.patch<ApiUser>(this.baseUrl + '/users/me', payload);
   }
 
   listEstablishments() {
