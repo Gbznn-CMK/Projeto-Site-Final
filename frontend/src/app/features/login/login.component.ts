@@ -1,7 +1,9 @@
-import { ChangeDetectorRef, Component, inject } from '@angular/core'
+import { Component } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { ApiErrorService } from '../../core/services/api-error.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-login',
@@ -10,9 +12,9 @@ import { AuthService } from '../../core/services/auth.service';
   styleUrl: './login.component.css',
 })
 export class LoginComponent {
-  private readonly cdr = inject(ChangeDetectorRef);
   showPassword = false;
   loginMessage = '';
+  loading = false;
   readonly loginForm = new FormBuilder().nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     senha: ['', [Validators.required, Validators.minLength(8)]],
@@ -21,6 +23,7 @@ export class LoginComponent {
   constructor(
     private readonly auth: AuthService,
     private readonly router: Router,
+    private readonly apiErrors: ApiErrorService,
   ) {}
 
   onSubmit(): void {
@@ -28,27 +31,24 @@ export class LoginComponent {
       this.loginForm.markAllAsTouched();
       this.loginMessage = '';
       return;
-      
     }
 
     const { email, senha } = this.loginForm.getRawValue();
+    this.loading = true;
+    this.loginMessage = '';
     this.auth.login(email, senha).subscribe({
-      next: ({ usuario }) => {
+      next: () => {
         this.loginMessage = 'Login realizado com sucesso!';
-        const destinationByRole = {
-          cliente: '/home-cliente',
-          prestador: '/home-prestador',
-          profissional: '/home-profissional',
-          admin: '/login',
-        } as const;
-        const destination = destinationByRole[usuario.tipo];
-        void this.router.navigate([destination]);
-        this.cdr.markForCheck()
+        this.loading = false;
+        void this.router.navigate([this.auth.getLandingPath()]);
       },
-     error: (error: Error) => {
-  this.loginMessage = error.message || 'Email ou senha inválidos.'
-  this.cdr.markForCheck()
-}
+      error: (error: unknown) => {
+        this.loading = false;
+        this.loginMessage =
+          error instanceof HttpErrorResponse && error.status === 401
+            ? 'E-mail ou senha incorretos.'
+            : this.apiErrors.message(error, 'Não foi possível entrar agora.');
+      },
     });
   }
 

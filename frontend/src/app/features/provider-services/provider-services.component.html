@@ -10,6 +10,48 @@
 @if (savedMessage()) {
   <div class="success-message" role="status">{{ savedMessage() }}</div>
 }
+@if (errorMessage()) {
+  <div class="error-message" role="alert">{{ errorMessage() }}</div>
+}
+
+@if (loading()) {
+  <p role="status">Carregando serviços...</p>
+} @else if (needsEstablishment()) {
+  <section class="empty-state">
+    <strong>Cadastre seu estabelecimento antes de criar serviços.</strong>
+    <a class="primary-btn" routerLink="/cadastro-loja">Cadastrar estabelecimento</a>
+  </section>
+} @else {
+<section class="service-layout professional-management">
+  <form class="form-card" [formGroup]="professionalForm" (ngSubmit)="addProfessional()">
+    <div class="card-heading">
+      <div>
+        <h2>Vincular profissional</h2>
+        <p>O profissional precisa ter uma conta cadastrada com este e-mail.</p>
+      </div>
+    </div>
+    <label>E-mail da conta<input type="email" formControlName="email" autocomplete="email" /></label>
+    <label>Especialidade<input type="text" formControlName="especialidade" /></label>
+    <label>Bio (opcional)<textarea rows="3" maxlength="1000" formControlName="bio"></textarea></label>
+    <button type="submit" class="primary-btn" [disabled]="saving()">
+      {{ saving() ? 'Vinculando...' : 'Vincular profissional' }}
+    </button>
+  </form>
+
+  <section class="list-card" aria-labelledby="team-title">
+    <div class="card-heading">
+      <div>
+        <h2 id="team-title">Equipe vinculada</h2>
+        <p>{{ professionals().length }} profissional(is)</p>
+      </div>
+    </div>
+    @for (professional of professionals(); track professional._id) {
+      <p>{{ professional.especialidade }} · Conta #{{ professional.usuarioId.slice(-6) }}</p>
+    } @empty {
+      <p class="empty-state">Vincule uma conta existente para disponibilizar os serviços.</p>
+    }
+  </section>
+</section>
 
 <section class="service-layout">
   <form class="form-card" [formGroup]="serviceForm" (ngSubmit)="saveService()">
@@ -40,16 +82,16 @@
     </div>
     <label>Preço<input type="number" min="0" step="0.01" formControlName="preco" /></label>
     <label
-      >Descrição<textarea
+      >      Descrição<textarea
         rows="4"
-        maxlength="180"
+        maxlength="2000"
         formControlName="descricao"
         placeholder="Explique o que está inclusivo no serviço"
       ></textarea>
     </label>
     <div class="form-actions">
-      <button type="submit" class="primary-btn">
-        {{ editingId() === null ? 'Criar serviço' : 'Salvar alterações' }}
+      <button type="submit" class="primary-btn" [disabled]="saving()">
+        {{ saving() ? 'Salvando...' : editingId() === null ? 'Criar serviço' : 'Salvar alterações' }}
       </button>
       @if (editingId() !== null) {
         <button type="button" class="secondary-btn" (click)="cancelEdit()">Cancelar</button>
@@ -61,7 +103,7 @@
     <div class="card-heading">
       <div>
         <h2 id="services-title">Serviços cadastrados</h2>
-        <p>{{ servicos().length }} serviço(s) disponíveis</p>
+        <p>{{ servicos().length }} serviço(s) ativos</p>
       </div>
     </div>
     <div class="service-list">
@@ -72,28 +114,53 @@
             <strong>{{ service.nome }}</strong
             ><span>{{ service.categoria }} · {{ service.duracaoMinutos }} min</span
             ><small>{{ service.descricao }}</small>
+            <small>
+              Profissionais:
+              {{ service.profissionais?.length ? service.profissionais.length : 'nenhum associado' }}
+            </small>
+            @for (professional of service.profissionais ?? []; track professional.id) {
+              <button
+                type="button"
+                class="action-btn"
+                (click)="removeProfessional(service, professional.id)"
+              >
+                Remover {{ professional.especialidade }}
+              </button>
+            }
+            @if (professionals().length) {
+              <div class="professional-association">
+                <select
+                  [value]="professionalSelection()[service.id] ?? ''"
+                  (change)="selectProfessional(service.id, $event)"
+                  [attr.aria-label]="'Selecionar profissional para ' + service.nome"
+                >
+                  <option value="">Associar profissional...</option>
+                  @for (professional of professionals(); track professional._id) {
+                    <option [value]="professional._id">
+                      {{ professional.especialidade }} · #{{ professional.usuarioId.slice(-6) }}
+                    </option>
+                  }
+                </select>
+                <button
+                  type="button"
+                  class="action-btn"
+                  [disabled]="saving()"
+                  (click)="associateProfessional(service)"
+                >
+                  Associar
+                </button>
+              </div>
+            }
           </div>
           <div class="service-side">
             <strong>{{ service.preco | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</strong
-            ><span class="service-status" [class.inactive]="!service.ativo">
-              <span class="status-dot" aria-hidden="true"></span>
-              {{ service.ativo ? 'Disponível' : 'Pausado' }}
-            </span>
+            >            <span class="service-status">Disponível</span>
             <div class="service-actions">
               <button type="button" class="action-btn edit-btn" (click)="editService(service)">
                 <span aria-hidden="true">✎</span> Editar
               </button>
-              <button
-                type="button"
-                class="action-btn toggle-btn"
-                [class.activate]="!service.ativo"
-                (click)="toggleService(service.id)"
-              >
-                <span aria-hidden="true">{{ service.ativo ? 'Ⅱ' : '▶' }}</span>
-                {{ service.ativo ? 'Pausar' : 'Ativar' }}
-              </button>
               <button type="button" class="action-btn delete-btn" (click)="removeService(service.id)">
-                <span aria-hidden="true">×</span> Excluir
+                <span aria-hidden="true">×</span> Desativar
               </button>
             </div>
           </div>
@@ -106,3 +173,4 @@
     </div>
   </section>
 </section>
+}

@@ -17,6 +17,10 @@
           <span>{{ agendamento.dataHora | dateTime: 'time' }}</span>
         </div>
         <div class="detail-item">
+          <span class="icon">⌛</span>
+          <span>{{ agendamento.duracao }} minutos</span>
+        </div>
+        <div class="detail-item">
           <span class="icon">💰</span>
           <span>{{ agendamento.valor | currency }}</span>
         </div>
@@ -27,17 +31,12 @@
       </div>
 
       <div class="card-actions">
-        <button class="btn btn-secondary" (click)="onView()">Ver Detalhes</button>
-        <button class="btn btn-primary" *ngIf="isUpcoming" (click)="onReschedule()">
-          Reagendar
-        </button>
-        <button class="btn btn-danger" *ngIf="isUpcoming" (click)="onCancel()">Cancelar</button>
         <button
-          class="btn btn-success"
-          *ngIf="agendamento.status === 'concluido' && !agendamento.clienteConfirmouConclusao"
-          (click)="onConfirmCompletion()"
+          class="btn btn-danger"
+          *ngIf="agendamento.status === 'pendente' || agendamento.status === 'confirmado'"
+          (click)="onCancel()"
         >
-          Confirmar conclusão
+          Cancelar
         </button>
       </div>
     </div>

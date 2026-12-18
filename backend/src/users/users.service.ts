@@ -34,12 +34,12 @@ export class UsersService {
     const senhaHash = await bcrypt.hash(createUserDto.senha, 10);
 
     const usuario = await this.userModel.create({
-  nome: createUserDto.nome,
-  email,
-  senhaHash,
-  perfil: createUserDto.perfil ?? 'cliente',
-  telefone: createUserDto.telefone,
-})
+      nome: createUserDto.nome,
+      email,
+      senhaHash,
+      perfil: createUserDto.perfil ?? 'cliente',
+      telefone: createUserDto.telefone,
+    });
 
     return this.removerSenha(usuario);
   }
@@ -62,7 +62,7 @@ export class UsersService {
     }
     return this.removerSenha(usuario);
   }
-    async update(id: string, updateUserDto: UpdateUserDto) {
+  async update(id: string, updateUserDto: UpdateUserDto) {
     if (!Types.ObjectId.isValid(id)) {
       throw new BadRequestException('ID de usuário inválido.');
     }
@@ -84,7 +84,11 @@ export class UsersService {
     }
 
     const usuario = await this.userModel
-      .findByIdAndUpdate(id, { $set: campos }, { new: true, runValidators: true })
+      .findByIdAndUpdate(
+        id,
+        { $set: campos },
+        { new: true, runValidators: true },
+      )
       .select('-senhaHash')
       .exec();
 

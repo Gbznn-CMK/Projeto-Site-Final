@@ -251,7 +251,7 @@ private readonly cdr = inject(ChangeDetectorRef);
       nome: nameParts.shift() || '',
       sobrenome: user.sobrenome || nameParts.join(' '),
       email: user.email,
-      telefone: user.telefone,
+      telefone: user.telefone ?? '',
       cpf: user.cpf || '',
       foto: user.foto || '',
       tipo: user.tipo,

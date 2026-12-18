@@ -6,7 +6,7 @@ import {
   IsString,
   MinLength,
 } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateUserDto {
   @ApiProperty({ example: 'Ana Silva', maxLength: 100 })
@@ -24,16 +24,15 @@ export class CreateUserDto {
   @MinLength(6)
   senha: string;
 
-  @ApiProperty({
-    example: 'cliente',
+  @ApiPropertyOptional({
     enum: ['cliente', 'prestador', 'profissional'],
-    required: false,
+    default: 'cliente',
   })
   @IsOptional()
   @IsIn(['cliente', 'prestador', 'profissional'])
   perfil?: 'cliente' | 'prestador' | 'profissional';
 
-  @ApiProperty({ example: '21999990001', required: false })
+  @ApiPropertyOptional({ example: '21999990001' })
   @IsOptional()
   @IsString()
   telefone?: string;

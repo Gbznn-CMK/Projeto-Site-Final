@@ -1,84 +1,109 @@
 import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { Servico } from '../models/types';
-import { MOCK_SERVICOS } from '../data/mock-data';
-import { getLocalStorage } from '../utils/storage';
+import { map, Observable } from 'rxjs';
+import { ProfissionalServico, Servico } from '../models/types';
+import { ApiProfessional, ApiService, BackendApiService } from './backend-api.service';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class ServiceCatalogService {
-  private readonly PREFIX = 'nahora_';
+  constructor(private readonly api: BackendApiService) {}
 
-  private getServicos(): Servico[] {
-    const data = getLocalStorage()?.getItem(`${this.PREFIX}servicos`);
-    return data ? JSON.parse(data) : MOCK_SERVICOS;
+  getByPrestador(establishmentId: string): Observable<Servico[]> {
+    return this.getAllByPrestador(establishmentId);
   }
 
-  private saveServicos(servicos: Servico[]) {
-    getLocalStorage()?.setItem(`${this.PREFIX}servicos`, JSON.stringify(servicos));
+  getAllByPrestador(establishmentId: string): Observable<Servico[]> {
+    return this.api
+      .listServices({ estabelecimentoId: establishmentId, page: 1, limit: 100 })
+      .pipe(map((page) => page.items.map((service) => this.toServico(service))));
   }
 
-  getByPrestador(prestadorId: string): Observable<Servico[]> {
-    return of(this.getServicos().filter((s) => s.prestadorId === prestadorId && s.ativo));
+  getAll(): Observable<Servico[]> {
+    return this.api
+      .listServices({ page: 1, limit: 100 })
+      .pipe(map((page) => page.items.map((service) => this.toServico(service))));
   }
 
-  getAllByPrestador(prestadorId: string): Observable<Servico[]> {
-    return of(this.getServicos().filter((s) => s.prestadorId === prestadorId));
+  getById(serviceId: string): Observable<Servico> {
+    return this.api.getService(serviceId).pipe(map((service) => this.toServico(service)));
   }
 
-  getById(servicoId: string): Observable<Servico | undefined> {
-    return of(this.getServicos().find((s) => s.id === servicoId));
+  create(service: Servico): Observable<Servico> {
+    return this.api
+      .createService(service.estabelecimentoId ?? service.prestadorId, {
+        nome: service.nome,
+        descricao: service.descricao,
+        preco: service.preco,
+        duracaoMinutos: service.duracaoMinutos,
+        categoria: service.categoria ?? 'Geral',
+      })
+      .pipe(map((created) => this.toServico(created)));
   }
 
-  create(servico: Servico): Observable<Servico> {
-    return new Observable((observer) => {
-      setTimeout(() => {
-        const servicos = this.getServicos();
-        const newServico = {
-          ...servico,
-          id: `serv-${Date.now()}`,
-          dataCadastro: new Date().toISOString(),
-        };
-        servicos.push(newServico);
-        this.saveServicos(servicos);
-        observer.next(newServico);
-        observer.complete();
-      }, 300);
-    });
+  createForEstablishment(
+    establishmentId: string,
+    payload: Pick<Servico, 'nome' | 'descricao' | 'preco' | 'duracaoMinutos' | 'categoria'>,
+  ): Observable<Servico> {
+    return this.api
+      .createService(establishmentId, {
+        nome: payload.nome,
+        descricao: payload.descricao,
+        preco: payload.preco,
+        duracaoMinutos: payload.duracaoMinutos,
+        categoria: payload.categoria ?? 'Geral',
+      })
+      .pipe(map((created) => this.toServico(created)));
   }
 
-  update(servico: Servico): Observable<Servico> {
-    return new Observable((observer) => {
-      setTimeout(() => {
-        const servicos = this.getServicos();
-        const index = servicos.findIndex((s) => s.id === servico.id);
-        if (index >= 0) {
-          servicos[index] = servico;
-          this.saveServicos(servicos);
-          observer.next(servico);
-        } else {
-          observer.error(new Error('Serviço não encontrado'));
-        }
-        observer.complete();
-      }, 300);
-    });
+  update(service: Servico): Observable<Servico> {
+    return this.api
+      .updateService(service.id, {
+        nome: service.nome,
+        descricao: service.descricao,
+        preco: service.preco,
+        duracaoMinutos: service.duracaoMinutos,
+        categoria: service.categoria,
+      })
+      .pipe(map((updated) => this.toServico(updated)));
   }
 
-  delete(servicoId: string): Observable<void> {
-    return new Observable((observer) => {
-      setTimeout(() => {
-        const servicos = this.getServicos();
-        const index = servicos.findIndex((s) => s.id === servicoId);
-        if (index >= 0) {
-          servicos.splice(index, 1);
-          this.saveServicos(servicos);
-          observer.next();
-        } else {
-          observer.error(new Error('Serviço não encontrado'));
-        }
-        observer.complete();
-      }, 300);
-    });
+  delete(serviceId: string): Observable<void> {
+    return this.api.deleteService(serviceId).pipe(map(() => undefined));
+  }
+
+  associateProfessional(serviceId: string, professionalId: string): Observable<Servico> {
+    return this.api
+      .associateProfessional(serviceId, professionalId)
+      .pipe(map((service) => this.toServico(service)));
+  }
+
+  removeProfessional(serviceId: string, professionalId: string): Observable<Servico> {
+    return this.api
+      .removeProfessional(serviceId, professionalId)
+      .pipe(map((service) => this.toServico(service)));
+  }
+
+  private toServico(service: ApiService): Servico {
+    const professionals = (service.profissionais ?? [])
+      .filter((item): item is ApiProfessional => typeof item !== 'string')
+      .map((item): ProfissionalServico => ({
+        id: item._id,
+        usuarioId: item.usuarioId,
+        especialidade: item.especialidade,
+        bio: item.bio,
+        foto: item.foto,
+      }));
+
+    return {
+      id: service._id,
+      prestadorId: service.estabelecimentoId,
+      estabelecimentoId: service.estabelecimentoId,
+      nome: service.nome,
+      categoria: service.categoria,
+      descricao: service.descricao ?? '',
+      duracaoMinutos: service.duracaoMinutos,
+      preco: service.preco,
+      ativo: service.ativo,
+      profissionais: professionals,
+    };
   }
 }

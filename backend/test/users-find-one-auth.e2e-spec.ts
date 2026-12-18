@@ -51,7 +51,7 @@ describe('GET /users/:id authorization (e2e)', () => {
     mongoServer = await MongoMemoryServer.create();
 
     process.env.MONGODB_URI = mongoServer.getUri();
-    process.env.JWT_SECRET = 'test-secret';
+    process.env.JWT_SECRET = 'test-secret-with-at-least-32-characters';
     process.env.JWT_EXPIRES_IN = '1d';
 
     const moduleFixture: TestingModule = await Test.createTestingModule({

@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { getModelToken } from '@nestjs/mongoose';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import * as bcrypt from 'bcrypt';
@@ -67,6 +71,28 @@ describe('UsersService', () => {
     expect(resultado).toHaveProperty('nome', createUserDto.nome);
     expect(resultado).toHaveProperty('email', createUserDto.email);
     expect(resultado).not.toHaveProperty('senhaHash');
+    expect(mockUserModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({ perfil: 'cliente' }),
+    );
+  });
+
+  it('creates a provider account only when the explicit provider profile is requested', async () => {
+    const createUserDto: CreateUserDto = {
+      nome: 'Prestador Teste',
+      email: 'prestador.teste@example.com',
+      senha: 'Senha123456',
+      perfil: 'prestador',
+    };
+    mockUserModel.findOne.mockResolvedValue(null);
+    mockUserModel.create.mockImplementation(async (dados) => ({
+      toObject: () => ({ _id: '123456', ...dados }),
+    }));
+
+    await service.create(createUserDto);
+
+    expect(mockUserModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({ perfil: 'prestador' }),
+    );
   });
 
   it('should encrypt the password before saving', async () => {

@@ -17,6 +17,7 @@ import {
   Profissional,
   ProfissionalDocument,
 } from './schemas/profissionais.schema.js';
+import { definedFields } from '../common/defined-fields.js';
 
 @Injectable()
 export class ProfissionaisService {
@@ -105,7 +106,8 @@ export class ProfissionaisService {
   }
 
   async update(id: string, actor: JwtPayload, dto: UpdateProfissionalDto) {
-    if (Object.keys(dto).length === 0) {
+    const changes = definedFields(dto);
+    if (Object.keys(changes).length === 0) {
       throw new BadRequestException(
         'Informe ao menos um campo para atualizar.',
       );
@@ -124,7 +126,7 @@ export class ProfissionaisService {
       throw new ForbiddenException('Você não pode alterar este profissional.');
     }
 
-    if (!isOwner && isSelf && dto.especialidade !== undefined) {
+    if (!isOwner && isSelf && changes.especialidade !== undefined) {
       throw new ForbiddenException(
         'O profissional pode alterar apenas a bio e a foto.',
       );
@@ -133,14 +135,14 @@ export class ProfissionaisService {
     const update: Partial<
       Pick<Profissional, 'especialidade' | 'bio' | 'foto'>
     > = {};
-    if (isOwner && dto.especialidade !== undefined) {
-      update.especialidade = dto.especialidade;
+    if (isOwner && changes.especialidade !== undefined) {
+      update.especialidade = changes.especialidade;
     }
-    if (dto.bio !== undefined) {
-      update.bio = dto.bio;
+    if (changes.bio !== undefined) {
+      update.bio = changes.bio;
     }
-    if (dto.foto !== undefined) {
-      update.foto = dto.foto;
+    if (changes.foto !== undefined) {
+      update.foto = changes.foto;
     }
     const updated = await this.profissionalModel
       .findOneAndUpdate(

@@ -1,23 +1,30 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { Agendamento, StatusAgendamento, Usuario } from '../../core/models/types';
+import { catchError, forkJoin, map, of } from 'rxjs';
+import { Agendamento, StatusAgendamento } from '../../core/models/types';
+import { ApiErrorService } from '../../core/services/api-error.service';
 import { AppointmentService } from '../../core/services/appointment.service';
 import { AuthService } from '../../core/services/auth.service';
-import { ProviderService } from '../../core/services/provider.service';
 import { ServiceCatalogService } from '../../core/services/service-catalog.service';
-import { UserService } from '../../core/services/user.service';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { DateTimePipe, CurrencyPipe } from '../../shared/pipes/formatting.pipes';
 import { ConfirmModalComponent } from '../../shared/components/confirm-modal/confirm-modal.component';
-import { CalendarComponent, CalendarEvent } from '../../shared/components/calendar/calendar.component';
+import {
+  CalendarComponent,
+  CalendarEvent,
+} from '../../shared/components/calendar/calendar.component';
+
+interface ProviderAppointment {
+  agendamento: Agendamento;
+  clientName: string;
+  serviceName: string;
+}
 
 @Component({
   selector: 'app-provider-agenda',
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
     StatusBadgeComponent,
     DateTimePipe,
     CurrencyPipe,
@@ -28,18 +35,8 @@ import { CalendarComponent, CalendarEvent } from '../../shared/components/calend
   styleUrl: './agenda.component.css',
 })
 export class AgendaComponent implements OnInit {
-  appointments: {
-    agendamento: Agendamento;
-    clientName: string;
-    clientPhone: string;
-    serviceName: string;
-  }[] = [];
-  filteredAppointments: {
-    agendamento: Agendamento;
-    clientName: string;
-    clientPhone: string;
-    serviceName: string;
-  }[] = [];
+  appointments: ProviderAppointment[] = [];
+  filteredAppointments: ProviderAppointment[] = [];
   calendarEvents: CalendarEvent[] = [];
   filters = [
     { label: 'Todos', value: 'todos' },
@@ -49,72 +46,29 @@ export class AgendaComponent implements OnInit {
     { label: 'Cancelados', value: 'cancelado' },
   ];
   filter = 'todos';
+  dateFilter: 'all' | 'today' | 'tomorrow' | 'week' = 'all';
   loading = true;
   errorMessage = '';
-  private prestadorId = '';
-  dateFilter: 'all' | 'today' | 'tomorrow' | 'week' = 'all';
-  editingId = '';
-  editingDate = '';
-  appointmentToDelete: Agendamento | null = null;
+  savingId = '';
+  pendingAction: { appointment: Agendamento; status: StatusAgendamento } | null = null;
 
   constructor(
-    private authService: AuthService,
-    private prestadorService: ProviderService,
-    private agendamentoService: AppointmentService,
-    private servicoService: ServiceCatalogService,
-    private usuarioService: UserService,
+    private readonly authService: AuthService,
+    private readonly agendamentoService: AppointmentService,
+    private readonly servicoService: ServiceCatalogService,
+    private readonly apiErrors: ApiErrorService,
   ) {}
 
-  ngOnInit() {
-    this.authService.getCurrentUser().subscribe((user) => {
-      if (!user) {
-        this.loading = false;
-        return;
-      }
-      this.prestadorService.getByUsuarioId(user.id).subscribe((prestador) => {
-        if (prestador) {
-          this.prestadorId = prestador.id;
-          this.loadAppointments();
-        } else this.loading = false;
-      });
-    });
+  ngOnInit(): void {
+    if (!this.authService.isUserType('prestador')) {
+      this.errorMessage = 'A agenda está disponível somente para prestadores.';
+      this.loading = false;
+      return;
+    }
+    this.loadAppointments();
   }
 
-  private loadAppointments() {
-    this.agendamentoService.getByPrestador(this.prestadorId).subscribe((appointments) => {
-      if (!appointments.length) {
-        this.loading = false;
-        return;
-      }
-      let loaded = 0;
-      appointments.forEach((appointment) => {
-        this.servicoService.getById(appointment.servicoId).subscribe((service) => {
-          this.usuarioService
-            .getById(appointment.clienteId)
-            .subscribe((client: Usuario | undefined) => {
-              this.appointments.push({
-                agendamento: appointment,
-                serviceName: service?.nome || 'Serviço',
-                clientName: client?.nome || 'Cliente',
-                clientPhone: client?.telefone || '',
-              });
-              loaded++;
-              if (loaded === appointments.length) {
-                this.appointments.sort(
-                  (a, b) =>
-                    new Date(a.agendamento.dataHora).getTime() -
-                    new Date(b.agendamento.dataHora).getTime(),
-                );
-                this.applyFilter();
-                this.loading = false;
-              }
-            });
-        });
-      });
-    });
-  }
-
-  applyFilter() {
+  applyFilter(): void {
     const byStatus =
       this.filter === 'todos'
         ? this.appointments
@@ -131,94 +85,115 @@ export class AgendaComponent implements OnInit {
     }));
   }
 
-  setFilter(value: string) {
+  setFilter(value: string): void {
     this.filter = value;
     this.applyFilter();
   }
 
-  changeStatus(appointment: Agendamento, status: StatusAgendamento) {
-    this.agendamentoService.updateStatus(appointment.id, status).subscribe({
-      next: (updated) => {
-        appointment.status = updated.status;
-        this.applyFilter();
-      },
-      error: (error) =>
-        (this.errorMessage = error.message || 'Não foi possível atualizar o status.'),
-    });
-  }
-
-  setDate(filter: 'all' | 'today' | 'tomorrow' | 'week') {
+  setDate(filter: 'all' | 'today' | 'tomorrow' | 'week'): void {
     this.dateFilter = filter;
     this.applyFilter();
   }
 
-  startEditing(item: {
-    agendamento: Agendamento;
-    clientName: string;
-    clientPhone: string;
-    serviceName: string;
-  }) {
-    this.editingId = item.agendamento.id;
-    this.editingDate = item.agendamento.dataHora.slice(0, 16);
-  }
-
-  cancelEditing() {
-    this.editingId = '';
-    this.editingDate = '';
-  }
-
-  saveEditedAppointment(item: {
-    agendamento: Agendamento;
-    clientName: string;
-    clientPhone: string;
-    serviceName: string;
-  }) {
-    if (!this.editingDate) {
-      this.errorMessage = 'Informe a nova data e horário.';
+  changeStatus(appointment: Agendamento, status: StatusAgendamento): void {
+    if (!this.isAllowedTransition(appointment.status, status)) return;
+    if (status === 'cancelado' || status === 'concluido') {
+      this.pendingAction = { appointment, status };
       return;
     }
-    this.agendamentoService
-      .rescheduleByPrestador(item.agendamento.id, this.editingDate, this.prestadorId)
-      .subscribe({
-        next: (updated) => {
-          item.agendamento.dataHora = updated.dataHora;
-          item.agendamento.status = updated.status;
-          this.cancelEditing();
-          this.applyFilter();
-        },
-        error: (error) =>
-          (this.errorMessage = error.message || 'Não foi possível editar o agendamento.'),
-      });
+    this.updateStatus(appointment, status);
   }
 
-  deleteAppointment(appointment: Agendamento) {
-    this.appointmentToDelete = appointment;
+  confirmStatusChange(): void {
+    const action = this.pendingAction;
+    this.pendingAction = null;
+    if (action) this.updateStatus(action.appointment, action.status);
   }
 
-  confirmDeleteAppointment() {
-    const appointment = this.appointmentToDelete;
-    this.closeDeleteConfirmation();
-    if (!appointment) return;
-    this.agendamentoService.deleteByPrestador(appointment.id, this.prestadorId).subscribe({
+  closeConfirmation(): void {
+    this.pendingAction = null;
+  }
+
+  private isAllowedTransition(current: StatusAgendamento, next: StatusAgendamento): boolean {
+    return (
+      (current === 'pendente' && (next === 'confirmado' || next === 'cancelado')) ||
+      (current === 'confirmado' && (next === 'concluido' || next === 'cancelado'))
+    );
+  }
+
+  private updateStatus(appointment: Agendamento, status: StatusAgendamento): void {
+    this.savingId = appointment.id;
+    this.errorMessage = '';
+    this.agendamentoService.updateStatus(appointment.id, status).subscribe({
       next: () => {
-        this.appointments = this.appointments.filter(
-          (item) => item.agendamento.id !== appointment.id,
-        );
-        this.applyFilter();
+        this.savingId = '';
+        this.loadAppointments();
       },
-      error: (error) =>
-        (this.errorMessage = error.message || 'Não foi possível apagar o agendamento.'),
+      error: (error: unknown) => {
+        this.savingId = '';
+        this.errorMessage = this.apiErrors.message(
+          error,
+          'Não foi possível atualizar o agendamento.',
+        );
+      },
     });
   }
 
-  closeDeleteConfirmation() {
-    this.appointmentToDelete = null;
+  private loadAppointments(): void {
+    this.loading = true;
+    this.agendamentoService.getMine().subscribe({
+      next: (appointments) => {
+        const serviceRequests = appointments.map((appointment) =>
+          this.servicoService.getById(appointment.servicoId).pipe(
+            map((service) => ({ appointment, serviceName: service.nome })),
+            catchError((error: unknown) => {
+              this.errorMessage = this.apiErrors.message(
+                error,
+                'Alguns detalhes dos serviços não puderam ser carregados.',
+              );
+              return of({ appointment, serviceName: 'Serviço indisponível' });
+            }),
+          ),
+        );
+        if (serviceRequests.length === 0) {
+          this.appointments = [];
+          this.loading = false;
+          this.applyFilter();
+          return;
+        }
+        forkJoin(serviceRequests).subscribe({
+          next: (items) => {
+            this.appointments = items.map(({ appointment, serviceName }) => ({
+              agendamento: appointment,
+              serviceName,
+              clientName: this.clientLabel(appointment.clienteId),
+            }));
+            this.appointments.sort(
+              (a, b) =>
+                new Date(a.agendamento.dataHora).getTime() -
+                new Date(b.agendamento.dataHora).getTime(),
+            );
+            this.loading = false;
+            this.applyFilter();
+          },
+          error: (error: unknown) => {
+            this.errorMessage = this.apiErrors.message(
+              error,
+              'Não foi possível carregar a agenda.',
+            );
+            this.loading = false;
+          },
+        });
+      },
+      error: (error: unknown) => {
+        this.errorMessage = this.apiErrors.message(error, 'Não foi possível carregar a agenda.');
+        this.loading = false;
+      },
+    });
   }
 
-  whatsappUrl(phone: string, clientName: string): string {
-    const digits = phone.replace(/\D/g, '');
-    const number = digits.startsWith('55') ? digits : `55${digits}`;
-    return `https://wa.me/${number}?text=${encodeURIComponent(`Olá, ${clientName}! Estou entrando em contato sobre seu agendamento.`)}`;
+  private clientLabel(id: string): string {
+    return `Cliente #${id.slice(-6)}`;
   }
 
   private matchesDate(dataHora: string): boolean {

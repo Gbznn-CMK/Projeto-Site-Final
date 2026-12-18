@@ -1,9 +1,10 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
-import { RegisterComponent } from './register.component';
-import { AuthService } from '../../core/services/auth.service';
 import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { RegisterComponent } from './register.component';
+import { environment } from '../../../environments/environment';
 
 @Component({ template: '' })
 class TestHomeComponent {}
@@ -11,16 +12,24 @@ class TestHomeComponent {}
 describe('RegisterComponent', () => {
   let component: RegisterComponent;
   let fixture: ComponentFixture<RegisterComponent>;
+  let http: HttpTestingController;
 
   beforeEach(async () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [RegisterComponent],
-      providers: [provideRouter([{ path: 'home-cliente', component: TestHomeComponent }])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'home-cliente', component: TestHomeComponent }]),
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(RegisterComponent);
     component = fixture.componentInstance;
+    http = TestBed.inject(HttpTestingController);
   });
+
+  afterEach(() => http.verify());
 
   it('requires matching passwords and a user type', () => {
     component.registerForm.setValue({
@@ -44,17 +53,46 @@ describe('RegisterComponent', () => {
     expect(component.registerForm.hasError('passwordsMismatch')).toBe(false);
   });
 
-  it('registers a valid account', async () => {
-    const response = await firstValueFrom(
-      TestBed.inject(AuthService).signup({
+  it('registers through the API and authenticates the new account', () => {
+    component.registerForm.setValue({
+      tipoUsuario: 'cliente',
+      nome: 'Ana',
+      email: 'cadastro-test@example.com',
+      senha: '12345678',
+      confirmarSenha: '12345678',
+    });
+    component.onSubmit();
+
+    const registerRequest = http.expectOne(environment.apiUrl + '/auth/register');
+    expect(registerRequest.request.body).toEqual({
+      nome: 'Ana',
+      email: 'cadastro-test@example.com',
+      senha: '12345678',
+      perfil: 'cliente',
+    });
+    registerRequest.flush({
+      _id: 'client-id',
+      nome: 'Ana',
+      email: 'cadastro-test@example.com',
+      perfil: 'cliente',
+    });
+
+    const loginRequest = http.expectOne(environment.apiUrl + '/auth/login');
+    expect(loginRequest.request.body).toEqual({
+      email: 'cadastro-test@example.com',
+      senha: '12345678',
+    });
+    loginRequest.flush({
+      access_token: 'register-jwt',
+      usuario: {
+        _id: 'client-id',
         nome: 'Ana',
         email: 'cadastro-test@example.com',
-        password: '12345678',
-        telefone: '',
-        tipo: 'cliente',
-      }),
-    );
+        perfil: 'cliente',
+      },
+    });
 
-    expect(response.usuario.email).toBe('cadastro-test@example.com');
+    expect(component.registerMessage).toBe('Cadastro realizado com sucesso!');
+    expect(localStorage.getItem('nahora_token')).toBe('register-jwt');
   });
 });

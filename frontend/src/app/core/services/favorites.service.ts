@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { map, Observable, of, switchMap } from 'rxjs';
 import { ProviderService } from './provider.service';
 
 export interface Favorito {
@@ -14,40 +14,6 @@ export interface Favorito {
 @Injectable({ providedIn: 'root' })
 export class FavoritesService {
   private readonly storageKey = 'nahora-favoritos';
-  private readonly lojas: Favorito[] = [
-    {
-      id: 'prest-1',
-      nome: 'Barbearia Central',
-      endereco: 'Rua Belterra 291, Bangu, RJ',
-      horario: '09:00-18:00',
-      disponivel: true,
-      imagemUrl: '/img/barbearia.webp',
-    },
-    {
-      id: 'prest-2',
-      nome: 'Salão da Maria',
-      endereco: 'Av. Paulista 1000, São Paulo, SP',
-      horario: '09:00-19:00',
-      disponivel: true,
-      imagemUrl: '/img/salao-maria.png',
-    },
-    {
-      id: 'prest-3',
-      nome: 'Nails & More',
-      endereco: 'Rua das Flores 123, Rio de Janeiro, RJ',
-      horario: '10:00-18:00',
-      disponivel: true,
-      imagemUrl: '/img/manicure.png',
-    },
-    {
-      id: 'prest-4',
-      nome: 'Studio Fit',
-      endereco: 'Rua Ipiranga 55, Niterói, RJ',
-      horario: '06:00-21:00',
-      disponivel: true,
-      imagemUrl: '/img/studio-fit.png',
-    },
-  ];
 
   constructor(private readonly providerService: ProviderService) {}
 
@@ -56,22 +22,26 @@ export class FavoritesService {
   }
 
   listarDetalhes(): Observable<Favorito[]> {
-    const ids = new Set(this.readIds());
-    const detalhadas = this.lojas.filter((loja) => ids.has(loja.id));
-    this.providerService.getAll().subscribe((providers) => {
-      providers.forEach((provider) => {
-        if (!ids.has(provider.id) || detalhadas.some((loja) => loja.id === provider.id)) return;
-        detalhadas.push({
-          id: provider.id,
-          nome: provider.nomeEstabelecimento,
-          endereco: provider.endereco,
-          horario: provider.horarioFuncionamento,
-          disponivel: true,
-          imagemUrl: provider.foto || '/img/barbearia.webp',
-        });
-      });
-    });
-    return of(detalhadas);
+    return this.listarIds().pipe(
+      switchMap((ids) => {
+        const favoriteIds = new Set(ids);
+        if (favoriteIds.size === 0) return of([]);
+        return this.providerService.getAll().pipe(
+          map((providers) =>
+            providers
+              .filter((provider) => favoriteIds.has(provider.id))
+              .map((provider) => ({
+                id: provider.id,
+                nome: provider.nomeEstabelecimento,
+                endereco: provider.endereco,
+                horario: provider.horarioFuncionamento,
+                disponivel: true,
+                imagemUrl: provider.foto || '/img/barbearia.webp',
+              })),
+          ),
+        );
+      }),
+    );
   }
 
   favoritar(lojaId: string | number): Observable<void> {

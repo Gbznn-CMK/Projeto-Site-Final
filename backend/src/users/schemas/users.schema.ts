@@ -36,8 +36,8 @@ export class User {
 
   @Prop({ trim: true })
   telefone?: string;
-  
-    @Prop({ trim: true })
+
+  @Prop({ trim: true })
   sobrenome?: string;
 
   @Prop({ trim: true })

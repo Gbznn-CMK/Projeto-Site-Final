@@ -12,7 +12,7 @@ describe('AppController (e2e)', () => {
   beforeAll(async () => {
     mongoServer = await MongoMemoryServer.create();
     process.env.MONGODB_URI = mongoServer.getUri();
-    process.env.JWT_SECRET = 'test-secret';
+    process.env.JWT_SECRET = 'test-secret-with-at-least-32-characters';
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],

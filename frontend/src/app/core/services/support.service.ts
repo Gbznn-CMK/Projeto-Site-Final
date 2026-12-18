@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ChamadoSac, StatusChamado } from '../models/types';
-import { MOCK_CHAMADOS } from '../data/mock-data';
+import { MOCK_CHAMADOS } from '../data/mock-support';
 import { getLocalStorage } from '../utils/storage';
 
 @Injectable({

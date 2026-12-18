@@ -6,6 +6,7 @@ import { AppModule } from './app.module.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  app.useSecurityHeaders();
   const configService = app.get(ConfigService);
 
   app.useGlobalPipes(
@@ -16,15 +17,33 @@ async function bootstrap() {
     }),
   );
 
+  const allowedOrigins = (configService.get<string>('FRONTEND_URL') ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: configService.get<string>('FRONTEND_URL'),
+    origin: allowedOrigins.length > 0 ? allowedOrigins : false,
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: true,
   });
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('NaHora API')
-    .setDescription('API para o projeto NaHora')
+    .setDescription(
+      'API REST da plataforma NaHora Serv. Endpoints protegidos exigem um token JWT no cabeçalho Authorization (Bearer).',
+    )
     .setVersion('1.0')
-    .addBearerAuth()
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Informe o token JWT obtido no endpoint POST /auth/login.',
+      },
+      'bearer',
+    )
     .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);
