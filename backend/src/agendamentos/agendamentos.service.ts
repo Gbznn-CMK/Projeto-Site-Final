@@ -48,6 +48,12 @@ export class AgendamentosService {
       .findOne({ _id: dto.servicoId, ativo: true })
       .exec();
     if (!servico) throw new NotFoundException('Serviço ativo não encontrado.');
+    const estabelecimento = await this.estabelecimentoModel
+      .findOne({ _id: servico.estabelecimentoId, ativo: true })
+      .exec();
+    if (!estabelecimento) {
+      throw new NotFoundException('Estabelecimento ativo não encontrado.');
+    }
     const profissional = await this.profissionalModel
       .findOne({
         _id: dto.profissionalId,
@@ -185,8 +191,19 @@ export class AgendamentosService {
     if (!transitions[agendamento.status].includes(dto.status)) {
       throw new BadRequestException('Transição de status não permitida.');
     }
-    agendamento.status = dto.status;
-    return agendamento.save();
+    const updated = await this.agendamentoModel
+      .findOneAndUpdate(
+        { _id: agendamento._id, status: agendamento.status },
+        { $set: { status: dto.status } },
+        { returnDocument: 'after', runValidators: true },
+      )
+      .exec();
+    if (!updated) {
+      throw new ConflictException(
+        'O agendamento foi alterado. Atualize os dados e tente novamente.',
+      );
+    }
+    return updated;
   }
 
   private hasProfile(actor: JwtPayload, profile: string) {
