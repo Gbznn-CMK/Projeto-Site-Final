@@ -1,8 +1,10 @@
 import {
+
   Controller,
   Post,
   Body,
   Get,
+  Patch,
   Param,
   UseGuards,
   ForbiddenException,
@@ -15,7 +17,8 @@ import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { Roles } from '../auth/decorators/roles.decorators.js';
 import { JwtPayload } from '../auth/guards/jwt-auth.guard.js';
 import { UsersService } from './users.service.js';
-import { CreateUserDto } from './dto/create-user.dto.js';
+import { CreateUserDto } from './dto/create-user.dto.js'
+import { UpdateUserDto } from './dto/update-user.dto.js';
 
 @Controller('users')
 export class UsersController {
@@ -24,6 +27,15 @@ export class UsersController {
   @Post()
   create(@Body() createUserDto: CreateUserDto) {
     return this.usersService.create(createUserDto);
+  }
+    @Patch('me')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  updateMe(
+    @Body() updateUserDto: UpdateUserDto,
+    @Req() request: { user: JwtPayload },
+  ) {
+    return this.usersService.update(request.user.sub, updateUserDto);
   }
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)

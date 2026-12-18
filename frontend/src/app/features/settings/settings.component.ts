@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
@@ -42,6 +42,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
     atividade: false,
     dadosMarketing: false,
   };
+  private readonly cdr = inject(ChangeDetectorRef)
 
   constructor(private authService: AuthService) {}
 
