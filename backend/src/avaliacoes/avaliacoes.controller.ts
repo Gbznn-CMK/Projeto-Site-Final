@@ -32,6 +32,16 @@ export class AvaliacoesController {
   @ApiOperation({
     summary: 'Listar avaliações por profissional ou estabelecimento',
   })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Avaliações paginadas do profissional ou estabelecimento informado.',
+  })
+  @ApiResponse({
+    status: 400,
+    description:
+      'Informe profissionalId ou estabelecimentoId e use IDs válidos.',
+  })
   findAll(@Query() filters: ListarAvaliacoesDto) {
     return this.avaliacoesService.findAll(filters);
   }
@@ -52,6 +62,7 @@ export class AvaliacoesController {
     status: 403,
     description: 'O usuário não é o cliente do atendimento.',
   })
+  @ApiResponse({ status: 404, description: 'Agendamento não encontrado.' })
   @ApiResponse({ status: 409, description: 'O atendimento já foi avaliado.' })
   create(
     @Req() request: { user: JwtPayload },
@@ -65,6 +76,16 @@ export class AvaliacoesController {
   @Roles('cliente')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Editar a própria avaliação' })
+  @ApiResponse({ status: 200, description: 'Avaliação atualizada.' })
+  @ApiResponse({
+    status: 400,
+    description: 'ID inválido ou nenhum campo informado.',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Só é permitido editar a própria avaliação.',
+  })
+  @ApiResponse({ status: 404, description: 'Avaliação não encontrada.' })
   update(
     @Param('id') id: string,
     @Req() request: { user: JwtPayload },
@@ -78,6 +99,12 @@ export class AvaliacoesController {
   @Roles('cliente')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Remover a própria avaliação' })
+  @ApiResponse({ status: 200, description: 'Avaliação removida.' })
+  @ApiResponse({
+    status: 403,
+    description: 'Só é permitido remover a própria avaliação.',
+  })
+  @ApiResponse({ status: 404, description: 'Avaliação não encontrada.' })
   remove(@Param('id') id: string, @Req() request: { user: JwtPayload }) {
     return this.avaliacoesService.remove(id, request.user);
   }

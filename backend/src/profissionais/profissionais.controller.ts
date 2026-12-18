@@ -1,5 +1,20 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards,} from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags,} from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 
 import { Roles } from '../auth/decorators/roles.decorators.js';
 import { JwtAuthGuard, JwtPayload } from '../auth/guards/jwt-auth.guard.js';
@@ -40,6 +55,7 @@ export class ProfissionaisController {
   @Get('estabelecimentos/:estabelecimentoId/profissionais')
   @ApiOperation({ summary: 'Listar profissionais ativos do estabelecimento' })
   @ApiResponse({ status: 200, description: 'Lista de profissionais.' })
+  @ApiResponse({ status: 400, description: 'ID de estabelecimento inválido.' })
   @ApiResponse({ status: 404, description: 'Estabelecimento não encontrado.' })
   findByEstabelecimento(@Param('estabelecimentoId') id: string) {
     return this.profissionaisService.findByEstabelecimento(id);
@@ -59,6 +75,10 @@ export class ProfissionaisController {
   @ApiOperation({ summary: 'Atualizar dados do profissional' })
   @ApiResponse({ status: 200, description: 'Profissional atualizado.' })
   @ApiResponse({ status: 403, description: 'Acesso não autorizado.' })
+  @ApiResponse({
+    status: 400,
+    description: 'ID inválido ou dados de entrada inválidos.',
+  })
   @ApiResponse({ status: 404, description: 'Profissional não encontrado.' })
   update(
     @Param('id') id: string,
@@ -73,6 +93,7 @@ export class ProfissionaisController {
   @ApiOperation({ summary: 'Desativar profissional do estabelecimento' })
   @ApiResponse({ status: 200, description: 'Profissional desativado.' })
   @ApiResponse({ status: 403, description: 'Acesso não autorizado.' })
+  @ApiResponse({ status: 400, description: 'ID inválido.' })
   @ApiResponse({ status: 404, description: 'Profissional não encontrado.' })
   remove(@Param('id') id: string, @Req() request: { user: JwtPayload }) {
     return this.profissionaisService.remove(id, request.user);
