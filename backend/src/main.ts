@@ -31,9 +31,19 @@ async function bootstrap() {
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('NaHora API')
-    .setDescription('API para o projeto NaHora')
+    .setDescription(
+      'API REST da plataforma NaHora Serv. Endpoints protegidos exigem um token JWT no cabeçalho Authorization (Bearer).',
+    )
     .setVersion('1.0')
-    .addBearerAuth()
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Informe o token JWT obtido no endpoint POST /auth/login.',
+      },
+      'bearer',
+    )
     .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);

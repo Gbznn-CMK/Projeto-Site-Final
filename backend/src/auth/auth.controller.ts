@@ -33,6 +33,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Realizar login de usuário' })
   @ApiResponse({ status: 200, description: 'Login realizado com sucesso.' })
   @ApiResponse({ status: 401, description: 'Credenciais inválidas.' })
+  @ApiResponse({ status: 429, description: 'Limite de tentativas excedido.' })
   login(@Body() loginDto: LoginDto) {
     return this.authService.login(loginDto);
   }
@@ -42,6 +43,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Cadastrar um novo cliente ou prestador' })
   @ApiResponse({ status: 201, description: 'Conta criada com sucesso.' })
   @ApiResponse({ status: 409, description: 'E-mail já cadastrado.' })
+  @ApiResponse({ status: 429, description: 'Limite de tentativas excedido.' })
   register(@Body() createUserDto: CreateUserDto) {
     return this.authService.register(createUserDto);
   }
@@ -49,13 +51,26 @@ export class AuthController {
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
+  @ApiOperation({ summary: 'Consultar o perfil do usuário autenticado' })
+  @ApiResponse({ status: 200, description: 'Perfil do usuário.' })
+  @ApiResponse({
+    status: 401,
+    description: 'Token ausente, inválido ou expirado.',
+  })
   getProfile(@Req() request: { user: JwtPayload }) {
     return this.authService.getProfile(request.user.sub);
   }
+
   @Get('admin-check')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @ApiBearerAuth()
+  @ApiOperation({ summary: 'Verificar acesso de administrador' })
+  @ApiResponse({ status: 200, description: 'Acesso autorizado.' })
+  @ApiResponse({
+    status: 403,
+    description: 'Apenas administradores podem acessar.',
+  })
   adminCheck() {
     return {
       mensagem: 'Acesso autorizado para administrador.',

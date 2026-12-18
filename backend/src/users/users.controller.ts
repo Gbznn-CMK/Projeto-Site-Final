@@ -9,7 +9,12 @@ import {
   ForbiddenException,
   Req,
 } from '@nestjs/common';
-import { ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
@@ -21,6 +26,7 @@ import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 
 @Controller('users')
+@ApiTags('Usuários')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
@@ -42,12 +48,32 @@ export class UsersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @ApiBearerAuth()
+  @ApiOperation({ summary: 'Listar todos os usuários (somente administrador)' })
+  @ApiResponse({
+    status: 200,
+    description: 'Lista de usuários, sem dados de senha.',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Apenas administradores podem listar usuários.',
+  })
   findAll() {
     return this.usersService.findAll();
   }
   @Get(':id')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
+  @ApiOperation({ summary: 'Consultar um usuário por ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Usuário encontrado, sem dados de senha.',
+  })
+  @ApiResponse({
+    status: 403,
+    description:
+      'Só é permitido consultar o próprio usuário ou ser administrador.',
+  })
+  @ApiResponse({ status: 404, description: 'Usuário não encontrado.' })
   findOne(@Param('id') id: string, @Req() request: { user: JwtPayload }) {
     const usuarioAutenticado = request.user;
 

@@ -32,12 +32,17 @@ export class EstabelecimentosController {
 
   @Get()
   @ApiOperation({ summary: 'Listar estabelecimentos ativos' })
+  @ApiResponse({
+    status: 200,
+    description: 'Lista de estabelecimentos ativos.',
+  })
   findAll() {
     return this.estabelecimentosService.findAll();
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Buscar estabelecimento por ID' })
+  @ApiResponse({ status: 200, description: 'Estabelecimento encontrado.' })
   @ApiResponse({ status: 400, description: 'ID inválido.' })
   @ApiResponse({ status: 404, description: 'Estabelecimento não encontrado.' })
   findOne(@Param('id') id: string) {
@@ -49,6 +54,15 @@ export class EstabelecimentosController {
   @Roles('prestador', 'admin')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Cadastrar estabelecimento' })
+  @ApiResponse({ status: 201, description: 'Estabelecimento cadastrado.' })
+  @ApiResponse({
+    status: 401,
+    description: 'Token ausente, inválido ou expirado.',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Apenas prestadores ou administradores podem cadastrar.',
+  })
   create(
     @Body() dto: CreateEstabelecimentoDto,
     @Req() request: { user: JwtPayload },
@@ -61,6 +75,9 @@ export class EstabelecimentosController {
   @Roles('prestador', 'admin')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Atualizar estabelecimento próprio' })
+  @ApiResponse({ status: 200, description: 'Estabelecimento atualizado.' })
+  @ApiResponse({ status: 403, description: 'Acesso não autorizado.' })
+  @ApiResponse({ status: 404, description: 'Estabelecimento não encontrado.' })
   update(
     @Param('id') id: string,
     @Body() dto: UpdateEstabelecimentoDto,
@@ -79,6 +96,9 @@ export class EstabelecimentosController {
   @Roles('prestador', 'admin')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Desativar estabelecimento próprio' })
+  @ApiResponse({ status: 200, description: 'Estabelecimento desativado.' })
+  @ApiResponse({ status: 403, description: 'Acesso não autorizado.' })
+  @ApiResponse({ status: 404, description: 'Estabelecimento não encontrado.' })
   remove(@Param('id') id: string, @Req() request: { user: JwtPayload }) {
     return this.estabelecimentosService.remove(
       id,
