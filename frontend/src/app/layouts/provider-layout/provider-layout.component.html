@@ -44,9 +44,9 @@
       </div>
       <div class="nav-group">
         <div class="nav-label">SUPORTE</div>
-        <a class="nav-item" routerLink="/suporte"
+        <a class="nav-item" routerLink="/suporte-prestador"
           ><img class="nav-icon" src="/img/SAC.png" alt="" /><span class="label">SAC</span></a
-        ><a class="nav-item" routerLink="/configuracoes"
+        ><a class="nav-item" routerLink="/configuracoes-prestador"
           ><img class="nav-icon" src="/img/configuracoes.png" alt="" /><span class="label"
             >Configurações</span
           ></a
@@ -92,7 +92,7 @@
   <main class="main" [class.collapsed]="collapsed">
     <header class="topbar">
       <strong>Painel do prestador</strong><span class="topbar-spacer"></span
-      ><a class="topbar-avatar" routerLink="/perfil">
+      ><a class="topbar-avatar" routerLink="/perfil-prestador">
         @if (userPhoto) {
           <img [src]="userPhoto" alt="" />
         } @else {

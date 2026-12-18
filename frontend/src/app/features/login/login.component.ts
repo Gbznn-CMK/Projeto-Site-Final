@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core'
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -10,6 +10,7 @@ import { AuthService } from '../../core/services/auth.service';
   styleUrl: './login.component.css',
 })
 export class LoginComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
   showPassword = false;
   loginMessage = '';
   readonly loginForm = new FormBuilder().nonNullable.group({
@@ -27,6 +28,7 @@ export class LoginComponent {
       this.loginForm.markAllAsTouched();
       this.loginMessage = '';
       return;
+      
     }
 
     const { email, senha } = this.loginForm.getRawValue();
@@ -41,10 +43,12 @@ export class LoginComponent {
         } as const;
         const destination = destinationByRole[usuario.tipo];
         void this.router.navigate([destination]);
+        this.cdr.markForCheck()
       },
-      error: () => {
-        this.loginMessage = 'Email ou senha inválidos.';
-      },
+     error: (error: Error) => {
+  this.loginMessage = error.message || 'Email ou senha inválidos.'
+  this.cdr.markForCheck()
+}
     });
   }
 

@@ -53,9 +53,9 @@ export const routes: Routes = [
       { path: 'servicos-prestador', component: ProviderServicesComponent },
       { path: 'disponibilidade-prestador', component: ProviderAvailabilityComponent },
       { path: 'financeiro', component: ProviderFinance },
-      { path: 'perfil', component: ClientProfileComponent },
-      { path: 'suporte', component: ContactComponent },
-      { path: 'configuracoes', component: SettingsComponent },
+      { path: 'perfil-prestador', component: ClientProfileComponent },
+      { path: 'suporte-prestador', component: ContactComponent },
+      { path: 'configuracoes-prestador', component: SettingsComponent },
     ],
   },
   {

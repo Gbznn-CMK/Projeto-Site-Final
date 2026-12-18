@@ -5,10 +5,10 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { Component } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../core/services/auth.service';
-import { TipoUsuario } from '../../core/models/types';
+import { ChangeDetectorRef, Component, inject } from '@angular/core'
+import { Router, RouterLink } from '@angular/router'
+import { AuthService } from '../../core/services/auth.service'
+import { TipoUsuario } from '../../core/models/types'
 
 @Component({
   selector: 'app-register',
@@ -17,6 +17,7 @@ import { TipoUsuario } from '../../core/models/types';
   styleUrl: './register.component.css',
 })
 export class RegisterComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
   showPassword = false;
   showConfirmPassword = false;
   registerMessage = '';
@@ -73,9 +74,11 @@ export class RegisterComponent {
                 ? '/home-profissional'
                 : '/home-cliente',
           ]);
+          this.cdr.markForCheck()
         },
         error: (error: Error) => {
-          this.registerMessage = error.message || 'Este email já está cadastrado.';
+          this.registerMessage = error.message || 'Este email já está cadastrado.'
+          this.cdr.markForCheck()
         },
       });
   }

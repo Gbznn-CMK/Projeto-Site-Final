@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef  ,Component, OnInit , inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -46,6 +46,13 @@ export class ClientProfileComponent implements OnInit {
 
   dadosEdicao: UserProfile = { ...this.usuario };
 
+private readonly cdr = inject(ChangeDetectorRef);
+  get linkConfiguracoes(): string {
+  const tipo = this.auth.getUserRole();
+  if (tipo === 'prestador') return '/configuracoes-prestador';
+  if (tipo === 'profissional') return '/configuracoes-profissional';
+  return '/configuracoes';
+}
   salvando = false;
   mensagem = '';
   loadingAppointments = true;
@@ -227,11 +234,13 @@ export class ClientProfileComponent implements OnInit {
         next: (user) => {
           this.usuario = this.toProfile(user);
           this.salvando = false;
-          this.fecharModal();
+          this.fecharModal()
+          this.cdr.markForCheck()
         },
         error: (error: Error) => {
           this.salvando = false;
-          this.mensagem = error.message || 'Não foi possível salvar o perfil.';
+          this.mensagem = error.message || 'Não foi possível salvar o perfil.'
+          this.cdr.markForCheck()
         },
       });
   }
