@@ -8,6 +8,12 @@ export type StatusAgendamento =
 @Schema({
   collection: 'AGENDAMENTOS',
   timestamps: { createdAt: 'criadoEm', updatedAt: 'atualizadoEm' },
+  toJSON: {
+    transform: (_doc, ret: Record<string, unknown>) => {
+      delete ret.slots;
+      return ret;
+    },
+  },
 })
 export class Agendamento {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
@@ -35,8 +41,14 @@ export class Agendamento {
   @Prop({ required: true })
   dataHora: Date;
 
+  @Prop()
+  dataHoraFim?: Date;
+
   @Prop({ required: true, min: 5 })
   duracaoMinutos: number;
+
+  @Prop({ type: [Number], select: false })
+  slots?: number[];
 
   @Prop({ required: true, min: 0 })
   valor: number;
@@ -52,5 +64,16 @@ export class Agendamento {
 export const AgendamentoSchema = SchemaFactory.createForClass(Agendamento);
 
 AgendamentoSchema.index({ profissionalId: 1, dataHora: 1, status: 1 });
+AgendamentoSchema.index(
+  { profissionalId: 1, slots: 1 },
+  {
+    unique: true,
+    name: 'uniq_profissional_slot_ativo',
+    partialFilterExpression: {
+      status: { $in: ['pendente', 'confirmado'] },
+      'slots.0': { $exists: true },
+    },
+  },
+);
 AgendamentoSchema.index({ clienteId: 1, dataHora: -1 });
 AgendamentoSchema.index({ estabelecimentoId: 1, dataHora: -1 });

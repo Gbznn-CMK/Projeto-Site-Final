@@ -21,6 +21,7 @@ import {
 } from './dto/create-servico.dto.js';
 import { ListarServicosDto } from './dto/listar-servicos.dto.js';
 import { Servico, ServicoDocument } from './schemas/servicos.schema.js';
+import { definedFields } from '../common/defined-fields.js';
 
 @Injectable()
 export class ServicosService {
@@ -121,7 +122,8 @@ export class ServicosService {
   }
 
   async update(id: string, actor: JwtPayload, dto: UpdateServicoDto) {
-    if (Object.keys(dto).length === 0)
+    const changes = definedFields(dto);
+    if (Object.keys(changes).length === 0)
       throw new BadRequestException(
         'Informe ao menos um campo para atualizar.',
       );
@@ -130,7 +132,7 @@ export class ServicosService {
     const updated = await this.servicoModel
       .findOneAndUpdate(
         { _id: id, ativo: true },
-        { $set: dto },
+        { $set: changes },
         { returnDocument: 'after', runValidators: true },
       )
       .populate({

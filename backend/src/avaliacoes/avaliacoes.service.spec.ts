@@ -105,4 +105,37 @@ describe('AvaliacoesService', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(avaliacaoModel.create).not.toHaveBeenCalled();
   });
+
+  it('preserves required scores when updating only one score', async () => {
+    const avaliacao = {
+      clienteId: new Types.ObjectId(clienteId),
+      profissionalId: agendamento.profissionalId,
+      estabelecimentoId: agendamento.estabelecimentoId,
+      notaProfissional: 5,
+      notaEstabelecimento: 4,
+      comentario: 'Atendimento ótimo',
+      save: vi.fn().mockResolvedValue(undefined),
+    };
+    avaliacaoModel.findById.mockReturnValue({
+      exec: vi.fn().mockResolvedValue(avaliacao),
+    });
+    avaliacaoModel.aggregate.mockResolvedValue([]);
+    profissionalModel.updateOne.mockReturnValue({
+      exec: vi.fn().mockResolvedValue(undefined),
+    });
+    estabelecimentoModel.updateOne.mockReturnValue({
+      exec: vi.fn().mockResolvedValue(undefined),
+    });
+
+    await service.update(
+      new Types.ObjectId().toString(),
+      { sub: clienteId, perfil: 'cliente', email: 'client@test.com' },
+      { notaProfissional: 3 },
+    );
+
+    expect(avaliacao.notaProfissional).toBe(3);
+    expect(avaliacao.notaEstabelecimento).toBe(4);
+    expect(avaliacao.comentario).toBe('Atendimento ótimo');
+    expect(avaliacao.save).toHaveBeenCalledOnce();
+  });
 });

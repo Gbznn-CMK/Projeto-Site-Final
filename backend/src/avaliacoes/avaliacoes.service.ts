@@ -23,6 +23,7 @@ import {
 import { CreateAvaliacaoDto, UpdateAvaliacaoDto } from './dto/avaliacao.dto.js';
 import { ListarAvaliacoesDto } from './dto/listar-avaliacoes.dto.js';
 import { Avaliacao, AvaliacaoDocument } from './schemas/avaliacoes.schema.js';
+import { definedFields } from '../common/defined-fields.js';
 
 @Injectable()
 export class AvaliacoesService {
@@ -113,7 +114,8 @@ export class AvaliacoesService {
 
   async update(id: string, actor: JwtPayload, dto: UpdateAvaliacaoDto) {
     this.assertId(id, 'avaliação');
-    if (Object.keys(dto).length === 0)
+    const changes = definedFields(dto);
+    if (Object.keys(changes).length === 0)
       throw new BadRequestException(
         'Informe ao menos um campo para atualizar.',
       );
@@ -123,14 +125,14 @@ export class AvaliacoesService {
       throw new ForbiddenException(
         'Você só pode editar sua própria avaliação.',
       );
-    if (dto.notaProfissional !== undefined) {
-      avaliacao.notaProfissional = dto.notaProfissional;
+    if (changes.notaProfissional !== undefined) {
+      avaliacao.notaProfissional = changes.notaProfissional;
     }
-    if (dto.notaEstabelecimento !== undefined) {
-      avaliacao.notaEstabelecimento = dto.notaEstabelecimento;
+    if (changes.notaEstabelecimento !== undefined) {
+      avaliacao.notaEstabelecimento = changes.notaEstabelecimento;
     }
-    if (dto.comentario !== undefined) {
-      avaliacao.comentario = dto.comentario;
+    if (changes.comentario !== undefined) {
+      avaliacao.comentario = changes.comentario;
     }
     await avaliacao.save();
     await this.recalculate(

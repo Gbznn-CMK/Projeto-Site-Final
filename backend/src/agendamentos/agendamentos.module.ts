@@ -14,10 +14,6 @@ import {
   Agendamento,
   AgendamentoSchema,
 } from './schemas/agendamentos.schema.js';
-import {
-  AgendamentoSlot,
-  AgendamentoSlotSchema,
-} from './schemas/agendamento-slots.schema.js';
 import { AgendamentosController } from './agendamentos.controller.js';
 import { AgendamentosService } from './agendamentos.service.js';
 
@@ -26,7 +22,6 @@ import { AgendamentosService } from './agendamentos.service.js';
     SecurityModule,
     MongooseModule.forFeature([
       { name: Agendamento.name, schema: AgendamentoSchema },
-      { name: AgendamentoSlot.name, schema: AgendamentoSlotSchema },
       { name: Servico.name, schema: ServicoSchema },
       { name: Profissional.name, schema: ProfissionalSchema },
       { name: Estabelecimento.name, schema: EstabelecimentoSchema },

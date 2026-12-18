@@ -29,18 +29,12 @@ import {
   AgendamentoDocument,
   StatusAgendamento,
 } from './schemas/agendamentos.schema.js';
-import {
-  AgendamentoSlot,
-  AgendamentoSlotDocument,
-} from './schemas/agendamento-slots.schema.js';
 
 @Injectable()
 export class AgendamentosService {
   constructor(
     @InjectModel(Agendamento.name)
     private readonly agendamentoModel: Model<AgendamentoDocument>,
-    @InjectModel(AgendamentoSlot.name)
-    private readonly agendamentoSlotModel: Model<AgendamentoSlotDocument>,
     @InjectModel(Servico.name)
     private readonly servicoModel: Model<ServicoDocument>,
     @InjectModel(Profissional.name)
@@ -70,56 +64,48 @@ export class AgendamentosService {
       );
     }
     const dataHora = new Date(dto.dataHora);
+    dataHora.setUTCSeconds(0, 0);
     if (dataHora.getTime() <= Date.now())
       throw new BadRequestException('O agendamento deve ocorrer no futuro.');
-    if (dataHora.getSeconds() !== 0 || dataHora.getMilliseconds() !== 0) {
-      throw new BadRequestException(
-        'O horário do agendamento deve ser informado em minutos inteiros.',
-      );
-    }
-    const termino = new Date(
+    const dataHoraFim = new Date(
       dataHora.getTime() + servico.duracaoMinutos * 60_000,
     );
+    const activeStatuses: StatusAgendamento[] = ['pendente', 'confirmado'];
+    const activeAppointment = {
+      profissionalId: profissional._id,
+      status: { $in: activeStatuses },
+    };
     const conflito = await this.agendamentoModel
       .findOne({
-        profissionalId: profissional._id,
-        status: { $in: ['pendente', 'confirmado'] },
-        $expr: {
-          $and: [
-            { $lt: ['$dataHora', termino] },
-            {
-              $gt: [
-                {
-                  $dateAdd: {
-                    startDate: '$dataHora',
-                    unit: 'minute',
-                    amount: '$duracaoMinutos',
-                  },
-                },
-                dataHora,
-              ],
-            },
-          ],
-        },
+        ...activeAppointment,
+        dataHora: { $lt: dataHoraFim },
+        dataHoraFim: { $gt: dataHora },
       })
       .exec();
     if (conflito)
       throw new ConflictException('O horário solicitado não está disponível.');
-    const agendamentoId = new Types.ObjectId();
-    await this.reserveSlots(profissional._id, dataHora, termino, agendamentoId);
+    const primeiroMinuto = dataHora.getTime() / 60_000;
     try {
       return await this.agendamentoModel.create({
-        _id: agendamentoId,
         clienteId: new Types.ObjectId(actor.sub),
         profissionalId: profissional._id,
         estabelecimentoId: servico.estabelecimentoId,
         servicoId: servico._id,
         dataHora,
+        dataHoraFim,
         duracaoMinutos: servico.duracaoMinutos,
+        slots: Array.from(
+          { length: servico.duracaoMinutos },
+          (_, minute) => primeiroMinuto + minute,
+        ),
         valor: servico.preco,
       });
     } catch (error) {
-      await this.agendamentoSlotModel.deleteMany({ agendamentoId }).exec();
+      if (this.isDuplicateKeyError(error)) {
+        throw new ConflictException(
+          'O horário solicitado não está disponível.',
+        );
+      }
       throw error;
     }
   }
@@ -200,53 +186,11 @@ export class AgendamentosService {
       throw new BadRequestException('Transição de status não permitida.');
     }
     agendamento.status = dto.status;
-    const updated = await agendamento.save();
-    if (dto.status === 'cancelado') {
-      await this.agendamentoSlotModel
-        .deleteMany({ agendamentoId: agendamento._id })
-        .exec();
-    }
-    return updated;
+    return agendamento.save();
   }
 
   private hasProfile(actor: JwtPayload, profile: string) {
     return actor.perfil === profile || actor.perfis?.includes(profile) === true;
-  }
-
-  private async reserveSlots(
-    profissionalId: Types.ObjectId,
-    inicio: Date,
-    termino: Date,
-    agendamentoId: Types.ObjectId,
-  ) {
-    const slots: Array<{
-      profissionalId: Types.ObjectId;
-      inicio: Date;
-      agendamentoId: Types.ObjectId;
-    }> = [];
-    for (
-      let horario = inicio.getTime();
-      horario < termino.getTime();
-      horario += 60_000
-    ) {
-      slots.push({
-        profissionalId,
-        inicio: new Date(horario),
-        agendamentoId,
-      });
-    }
-    await this.agendamentoSlotModel.init();
-    try {
-      await this.agendamentoSlotModel.insertMany(slots, { ordered: true });
-    } catch (error) {
-      await this.agendamentoSlotModel.deleteMany({ agendamentoId }).exec();
-      if (this.isDuplicateKeyError(error)) {
-        throw new ConflictException(
-          'O horário solicitado não está disponível.',
-        );
-      }
-      throw error;
-    }
   }
 
   private isDuplicateKeyError(error: unknown) {
