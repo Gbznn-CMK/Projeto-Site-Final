@@ -1,8 +1,13 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
-import { Usuario } from '../../core/models/types';
+import { AppointmentService } from '../../core/services/appointment.service';
+import { ProviderService } from '../../core/services/provider.service';
+import { ServiceCatalogService } from '../../core/services/service-catalog.service';
+import { Agendamento, Usuario } from '../../core/models/types';
+import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 
 export interface UserProfile {
   nome: string;
@@ -11,12 +16,16 @@ export interface UserProfile {
   telefone: string;
   cpf: string;
   foto: string;
+  tipo: Usuario['tipo'];
+  descricaoProfissional: string;
+  tempoExperiencia: string;
+  empresaAfiliada: string;
 }
 
 @Component({
   selector: 'app-client-profile',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink, StatusBadgeComponent],
   templateUrl: './client-profile.component.html',
   styleUrl: './client-profile.component.css',
 })
@@ -29,23 +38,122 @@ export class ClientProfileComponent implements OnInit {
     telefone: '',
     cpf: '',
     foto: '',
+    tipo: 'cliente',
+    descricaoProfissional: '',
+    tempoExperiencia: '',
+    empresaAfiliada: '',
   };
 
   dadosEdicao: UserProfile = { ...this.usuario };
 
   salvando = false;
   mensagem = '';
+  loadingAppointments = true;
+  upcomingAppointments: {
+    agendamento: Agendamento;
+    providerName: string;
+    serviceName: string;
+    providerImage: string;
+  }[] = [];
 
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly appointmentService: AppointmentService,
+    private readonly providerService: ProviderService,
+    private readonly serviceCatalogService: ServiceCatalogService,
+  ) {}
 
   ngOnInit(): void {
     const user = this.auth.currentUser();
-    if (user) this.usuario = this.toProfile(user);
+    if (user) {
+      this.usuario = this.toProfile(user);
+      this.loadUpcomingAppointments(user.id);
+    } else {
+      this.loadingAppointments = false;
+    }
+  }
+
+  formatAppointmentDate(dataHora: string): string {
+    const date = new Date(dataHora);
+    if (Number.isNaN(date.getTime())) return 'Data não disponível';
+    return date.toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: 'long',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
+  private loadUpcomingAppointments(clienteId: string): void {
+    this.appointmentService.getByCliente(clienteId).subscribe({
+      next: (agendamentos) => {
+        const upcoming = agendamentos
+          .filter(
+            (agendamento) =>
+              agendamento.status !== 'cancelado' &&
+              agendamento.status !== 'concluido' &&
+              new Date(agendamento.dataHora).getTime() > Date.now(),
+          )
+          .sort(
+            (first, second) =>
+              new Date(first.dataHora).getTime() - new Date(second.dataHora).getTime(),
+          )
+          .slice(0, 3);
+
+        if (!upcoming.length) {
+          this.loadingAppointments = false;
+          return;
+        }
+
+        let loaded = 0;
+        upcoming.forEach((agendamento) => {
+          this.providerService.getById(agendamento.prestadorId).subscribe({
+            next: (provider) => {
+              this.serviceCatalogService.getById(agendamento.servicoId).subscribe({
+                next: (service) => {
+                  this.upcomingAppointments.push({
+                    agendamento,
+                    providerName: provider?.nomeEstabelecimento || 'Prestador',
+                    serviceName: service?.nome || agendamento.servicoNome || 'Serviço',
+                    providerImage:
+                      provider?.fotos?.find((foto) => !!foto.trim()) ||
+                      provider?.foto ||
+                      '/img/agendamento.png',
+                  });
+                  loaded++;
+                  this.finishAppointmentLoad(loaded, upcoming.length);
+                },
+                error: () => {
+                  loaded++;
+                  this.finishAppointmentLoad(loaded, upcoming.length);
+                },
+              });
+            },
+            error: () => {
+              loaded++;
+              this.finishAppointmentLoad(loaded, upcoming.length);
+            },
+          });
+        });
+      },
+      error: () => {
+        this.loadingAppointments = false;
+        this.mensagem = 'Não foi possível carregar seus próximos agendamentos.';
+      },
+    });
+  }
+
+  private finishAppointmentLoad(loaded: number, total: number): void {
+    if (loaded === total) this.loadingAppointments = false;
   }
 
   // Getters do perfil
   get userName(): string {
     return [this.usuario.nome, this.usuario.sobrenome].filter(Boolean).join(' ') || 'Usuário';
+  }
+
+  get isProfessional(): boolean {
+    return this.usuario.tipo === 'profissional';
   }
 
   selecionarFoto(event: Event): void {
@@ -76,6 +184,11 @@ export class ClientProfileComponent implements OnInit {
   abrirModal(): void {
     this.dadosEdicao = { ...this.usuario };
     this.modalAberta = true;
+  }
+
+  editarFoto(input: HTMLInputElement): void {
+    this.abrirModal();
+    input.click();
   }
 
   fecharModal(): void {
@@ -124,6 +237,9 @@ export class ClientProfileComponent implements OnInit {
         telefone: this.dadosEdicao.telefone.trim(),
         cpf: this.dadosEdicao.cpf.trim(),
         foto: this.dadosEdicao.foto,
+        descricaoProfissional: this.dadosEdicao.descricaoProfissional.trim(),
+        tempoExperiencia: this.dadosEdicao.tempoExperiencia.trim(),
+        empresaAfiliada: this.dadosEdicao.empresaAfiliada.trim(),
       })
       .subscribe({
         next: (user) => {
@@ -147,6 +263,10 @@ export class ClientProfileComponent implements OnInit {
       telefone: user.telefone,
       cpf: user.cpf || '',
       foto: user.foto || '',
+      tipo: user.tipo,
+      descricaoProfissional: user.descricaoProfissional || '',
+      tempoExperiencia: user.tempoExperiencia || '',
+      empresaAfiliada: user.empresaAfiliada || '',
     };
   }
 }

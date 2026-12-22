@@ -9,6 +9,9 @@ export interface Usuario {
   telefone: string;
   cpf?: string;
   foto?: string;
+  descricaoProfissional?: string;
+  tempoExperiencia?: string;
+  empresaAfiliada?: string;
   tipo: TipoUsuario;
   dataCadastro?: string;
   password?: string; // Only for internal use, not exposed in API responses
