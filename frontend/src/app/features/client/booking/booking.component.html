@@ -51,9 +51,8 @@
         <span>Data do atendimento</span>
         <input
           type="date"
-          [ngModel]="date"
-          (input)="onDateInput($event)"
-          (change)="onDateInput($event)"
+          [(ngModel)]="date"
+          (ngModelChange)="onDateChange($event)"
           name="date"
           [min]="minimumDate"
         />

@@ -23,6 +23,10 @@
     radial-gradient(circle at 75% 20%, #3863bd 0, transparent 35%),
     linear-gradient(145deg, #112a62, #24428f 75%);
 }
+.icon-login{
+  width: 1.5rem;
+  height: 1.5rem;
+}
 
 .brand {
   display: flex;
@@ -35,7 +39,7 @@
 }
 
 .brand strong {
-  color: #66e196;
+  color: #66e1a7;
 }
 
 .brand-mark {
@@ -275,7 +279,7 @@ small {
 
 .success-message {
   margin: 18px 0 0;
-  color: #168448;
+  color: #c02626;
   font-size: 1rem;
   font-weight: 700;
   text-align: center;

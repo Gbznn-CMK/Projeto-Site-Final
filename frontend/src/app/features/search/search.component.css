@@ -122,11 +122,8 @@
 }
 
 .search-icon {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  object-fit: contain;
-  opacity: 0.75;
+  font-size: 1.1rem;
+  opacity: 0.6;
 }
 
 .search-bar input {
@@ -702,17 +699,9 @@
   flex: 1;
 }
 .location-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   border: 1px solid #1877c9;
   background: #eef7ff;
   color: #145a91;
-}
-.location-icon {
-  width: 16px;
-  height: 16px;
-  object-fit: contain;
 }
 .location-message {
   margin: 0.75rem 0;
