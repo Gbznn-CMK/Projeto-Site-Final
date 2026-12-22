@@ -23,38 +23,74 @@
 
 ## Description
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+NaHora Serv REST API built with NestJS, MongoDB/Mongoose, JWT authentication,
+request validation, and Swagger.
 
-## Project setup
+## Setup
 
 ```bash
-$ npm install
+npm install
+Copy-Item .env.example .env
 ```
 
-## Compile and run the project
+Set `MONGODB_URI`, `JWT_SECRET`, and `FRONTEND_URL` in `.env` before starting
+the API. Use a private, sufficiently long value for `JWT_SECRET`.
+`FRONTEND_URL` accepts a comma-separated list of allowed browser origins (for
+example, `http://localhost:4200,https://app.example.com`). Keep real credentials
+in the local `.env` or deployment secret manager; never commit them.
+
+## Run
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm run start:dev
 ```
 
-## Run tests
+Swagger UI is available at `http://localhost:3000/api`.
+
+## Available endpoints
+
+| Method | Path                                  | Access                                                     |
+| ------ | ------------------------------------- | ---------------------------------------------------------- |
+| POST   | `/auth/register`                      | Public; creates a customer account                         |
+| POST   | `/auth/login`                         | Public                                                     |
+| GET    | `/auth/me`                            | Authenticated                                              |
+| GET    | `/estabelecimentos`                   | Public; active establishments                              |
+| GET    | `/estabelecimentos/:id`               | Public; active establishment                               |
+| POST   | `/estabelecimentos`                   | Provider or admin                                          |
+| PATCH  | `/estabelecimentos/:id`               | Owner or admin                                             |
+| DELETE | `/estabelecimentos/:id`               | Owner or admin; soft delete                                |
+| POST   | `/estabelecimentos/:id/profissionais` | Establishment owner or admin                               |
+| GET    | `/estabelecimentos/:id/profissionais` | Authenticated                                              |
+| GET    | `/profissionais/:id`                  | Authenticated                                              |
+| PATCH  | `/profissionais/:id`                  | Establishment owner/admin; professional can edit bio/photo |
+| DELETE | `/profissionais/:id`                  | Establishment owner or admin; soft delete                  |
+| GET    | `/users/:id`                          | Self or admin                                              |
+| GET    | `/users`                              | Admin                                                      |
+| POST   | `/agendamentos`                       | Authenticated customer; creates a future booking           |
+| GET    | `/agendamentos/me`                    | Authenticated customer or professional                    |
+| PATCH  | `/agendamentos/:id/status`             | Assigned professional, establishment owner, or admin      |
+| POST   | `/avaliacoes`                          | Customer of a completed booking                            |
+| GET    | `/avaliacoes?profissionalId=...`       | Public; paginated                                          |
+| GET    | `/avaliacoes?estabelecimentoId=...`    | Public; paginated                                          |
+| PATCH  | `/avaliacoes/:id`                      | Owner customer                                             |
+| DELETE | `/avaliacoes/:id`                      | Owner customer                                             |
+
+An evaluation is unique per booking. Both ratings are integers from 1 to 5.
+Professional and establishment averages and counts are refreshed with MongoDB
+aggregation after an evaluation is created, edited, or removed.
+
+Global validation rejects unknown fields and transforms request DTOs.
+Professionals are linked to an existing active user by e-mail. A user can be
+linked to multiple establishments; the legacy `perfil` remains intact while
+the additional `profissional` role is stored in `perfis`.
+
+## Tests
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm test
+npm run test:e2e
+npm run build
+npm run lint
 ```
 
 ## Deployment
@@ -130,3 +166,8 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+
+Gerar uma JWT secret aleatória para o arquivo `.env`:
+
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
