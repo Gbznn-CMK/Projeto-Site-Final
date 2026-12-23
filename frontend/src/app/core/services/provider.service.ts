@@ -1,127 +1,94 @@
 import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { Prestador, CATEGORIAS_SERVICOS } from '../models/types';
-import { MOCK_PRESTADORES } from '../data/mock-data';
-import { getLocalStorage } from '../utils/storage';
+import { map, Observable } from 'rxjs';
+import { Prestador } from '../models/types';
+import { ApiAddress, ApiEstablishment, BackendApiService } from './backend-api.service';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class ProviderService {
-  private readonly PREFIX = 'nahora_';
-
-  private getPrestadores(): Prestador[] {
-    const data = getLocalStorage()?.getItem(`${this.PREFIX}prestadores`);
-    return data ? JSON.parse(data) : MOCK_PRESTADORES;
-  }
-
-  private savePrestadores(prestadores: Prestador[]) {
-    getLocalStorage()?.setItem(`${this.PREFIX}prestadores`, JSON.stringify(prestadores));
-  }
+  constructor(private readonly api: BackendApiService) {}
 
   getAll(): Observable<Prestador[]> {
-    return of(this.getPrestadores());
+    return this.api.listEstablishments().pipe(map((items) => items.map((item) => this.toPrestador(item))));
   }
 
-  getById(id: string): Observable<Prestador | undefined> {
-    const normalizedId = id.startsWith('prest-') ? id : `prest-${id}`;
-    return of(this.getPrestadores().find((p) => p.id === id || p.id === normalizedId));
+  getById(id: string): Observable<Prestador> {
+    return this.api.getEstablishment(id).pipe(map((item) => this.toPrestador(item)));
   }
 
   getByUsuarioId(usuarioId: string): Observable<Prestador | undefined> {
-    return of(this.getPrestadores().find((p) => p.usuarioId === usuarioId));
+    return this.getAll().pipe(map((items) => items.find((item) => item.usuarioId === usuarioId)));
   }
 
   search(query?: string, categoria?: string, localizacao?: string): Observable<Prestador[]> {
-    let prestadores = this.getPrestadores();
-
-    if (query) {
-      const lowerQuery = query.toLowerCase();
-      prestadores = prestadores.filter(
-        (p) =>
-          p.nomeEstabelecimento.toLowerCase().includes(lowerQuery) ||
-          p.descricao?.toLowerCase().includes(lowerQuery),
-      );
-    }
-
-    if (categoria) {
-      prestadores = prestadores.filter((p) => p.categoria === categoria);
-    }
-
-    if (localizacao) {
-      const lowerLoc = localizacao.toLowerCase();
-      prestadores = prestadores.filter((p) => p.endereco.toLowerCase().includes(lowerLoc));
-    }
-
-    return of(prestadores);
+    return this.getAll().pipe(
+      map((items) =>
+        items.filter((item) => {
+          const matchesQuery =
+            !query ||
+            `${item.nomeEstabelecimento} ${item.descricao ?? ''}`.toLowerCase().includes(query.toLowerCase());
+          const matchesCategory = !categoria || item.categoria === categoria;
+          const matchesLocation =
+            !localizacao || item.endereco.toLowerCase().includes(localizacao.toLowerCase());
+          return matchesQuery && matchesCategory && matchesLocation;
+        }),
+      ),
+    );
   }
 
   getCategories(): Observable<string[]> {
-    const custom = getLocalStorage()?.getItem('nahora_categorias');
-    const categories = custom ? (JSON.parse(custom) as string[]) : [];
-    return of([...new Set([...CATEGORIAS_SERVICOS, ...categories])]);
+    return this.getAll().pipe(
+      map((items) => [...new Set(items.map((item) => item.categoria).filter(Boolean))].sort()),
+    );
   }
 
-  addCategory(category: string): Observable<string[]> {
-    const normalized = category.trim();
-    if (!normalized) return this.getCategories();
-    const current = getLocalStorage()?.getItem('nahora_categorias');
-    const categories = current ? (JSON.parse(current) as string[]) : [];
-    if (!categories.some((item) => item.toLowerCase() === normalized.toLowerCase())) {
-      categories.push(normalized);
-      getLocalStorage()?.setItem('nahora_categorias', JSON.stringify(categories));
-    }
-    return this.getCategories();
+  create(payload: {
+    nome: string;
+    descricao: string;
+    categoria: string;
+    endereco: ApiAddress;
+  }): Observable<Prestador> {
+    return this.api.createEstablishment(payload).pipe(map((item) => this.toPrestador(item)));
   }
 
-  create(prestador: Prestador): Observable<Prestador> {
-    return new Observable((observer) => {
-      setTimeout(() => {
-        const prestadores = this.getPrestadores();
-        const newPrestador = {
-          ...prestador,
-          id: `prest-${Date.now()}`,
-          dataCadastro: new Date().toISOString(),
-        };
-        prestadores.push(newPrestador);
-        this.savePrestadores(prestadores);
-        observer.next(newPrestador);
-        observer.complete();
-      }, 300);
-    });
+  update(
+    id: string,
+    payload: Partial<Pick<ApiEstablishment, 'nome' | 'descricao' | 'categoria' | 'endereco'>>,
+  ): Observable<Prestador> {
+    return this.api
+      .updateEstablishment(id, payload)
+      .pipe(map((item) => this.toPrestador(item)));
   }
 
-  update(prestador: Prestador): Observable<Prestador> {
-    return new Observable((observer) => {
-      setTimeout(() => {
-        const prestadores = this.getPrestadores();
-        const index = prestadores.findIndex((p) => p.id === prestador.id);
-        if (index >= 0) {
-          prestadores[index] = prestador;
-          this.savePrestadores(prestadores);
-          observer.next(prestador);
-        } else {
-          observer.error(new Error('Prestador não encontrado'));
-        }
-        observer.complete();
-      }, 300);
-    });
+  delete(id: string) {
+    return this.api.deleteEstablishment(id);
   }
 
-  delete(id: string): Observable<void> {
-    return new Observable((observer) => {
-      setTimeout(() => {
-        const prestadores = this.getPrestadores();
-        const index = prestadores.findIndex((p) => p.id === id);
-        if (index >= 0) {
-          prestadores.splice(index, 1);
-          this.savePrestadores(prestadores);
-          observer.next();
-        } else {
-          observer.error(new Error('Prestador não encontrado'));
-        }
-        observer.complete();
-      }, 300);
-    });
+  private toPrestador(item: ApiEstablishment): Prestador {
+    const endereco = item.endereco;
+    return {
+      id: item._id,
+      usuarioId: item.proprietarioId,
+      nomeEstabelecimento: item.nome,
+      categoria: item.categoria,
+      descricao: item.descricao,
+      endereco: this.formatAddress(endereco),
+      horarioFuncionamento: 'Horário a confirmar',
+      proprietarioId: item.proprietarioId,
+      enderecoEstruturado: endereco,
+      mediaAvaliacao: item.mediaAvaliacao ?? 0,
+      totalAvaliacoes: item.totalAvaliacoes ?? 0,
+    };
+  }
+
+  private formatAddress(address: ApiAddress): string {
+    return [
+      `${address.rua}, ${address.numero}`,
+      address.complemento,
+      address.bairro,
+      `${address.cidade} - ${address.estado}`,
+      address.cep,
+    ]
+      .filter(Boolean)
+      .join(', ');
   }
 }

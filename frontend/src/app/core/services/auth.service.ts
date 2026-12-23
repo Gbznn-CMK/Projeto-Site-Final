@@ -1,134 +1,53 @@
 import { Injectable, signal } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
-import { Usuario, TipoUsuario, LoginRequest, CadastroRequest, AuthResponse } from '../models/types';
-import { MOCK_USUARIOS } from '../data/mock-data';
-import { getLocalStorage } from '../utils/storage';
-import { map } from 'rxjs';
+import { BehaviorSubject, map, Observable, switchMap, tap, throwError } from 'rxjs';
+import { Usuario, TipoUsuario, CadastroRequest, AuthResponse } from '../models/types';
+import { BackendApiService, ApiUser } from './backend-api.service';
+import { SessionStoreService } from './session-store.service';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly PREFIX = 'nahora_';
-  private readonly ACCOUNTS_KEY = 'nahora_saved_accounts';
-  private currentUser$ = new BehaviorSubject<Usuario | null>(null);
+  private readonly currentUser$ = new BehaviorSubject<Usuario | null>(null);
   readonly currentUser = signal<Usuario | null>(null);
 
-  constructor() {
-    this.loadCurrentUser();
+  constructor(
+    private readonly api: BackendApiService,
+    private readonly session: SessionStoreService,
+  ) {
+    this.currentUser$.next(this.session.user);
+    this.currentUser.set(this.session.user);
+    this.session.user$.subscribe((user) => {
+      this.currentUser$.next(user);
+      this.currentUser.set(user);
+    });
   }
 
   isAuthenticated(): Observable<boolean> {
     return this.currentUser$.pipe(map((user) => user !== null));
   }
-  private loadCurrentUser() {
-    const token = this.getToken();
-    if (!token) return;
 
-    try {
-      const payload = token.split('.')[1];
-      const userId = JSON.parse(atob(payload)).sub;
-      const user = this.getUsuarios().find((usuario) => usuario.id === userId);
-
-      if (user) {
-        this.currentUser$.next(user);
-        this.currentUser.set(user);
-        this.saveAccount(user);
-      }
-    } catch {
-      getLocalStorage()?.removeItem(`${this.PREFIX}token`);
-    }
-  }
-
-  private getUsuarios(): Array<Usuario & { password: string }> {
-    const data = getLocalStorage()?.getItem(`${this.PREFIX}usuarios`);
-    return data ? JSON.parse(data) : (MOCK_USUARIOS as Array<Usuario & { password: string }>);
-  }
-
-  private saveUsuarios(usuarios: Array<Usuario & { password: string }>) {
-    getLocalStorage()?.setItem(`${this.PREFIX}usuarios`, JSON.stringify(usuarios));
-  }
-
-  private getToken(): string | null {
-    return getLocalStorage()?.getItem(`${this.PREFIX}token`) ?? null;
-  }
-
-  private setToken(token: string): void {
-    const storage = getLocalStorage();
-    storage?.setItem(`${this.PREFIX}token`, token);
-  }
-  private generateToken(userId: string): string {
-    // Mock JWT token: header.payload.signature
-    const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-    const payload = btoa(JSON.stringify({ sub: userId, iat: Date.now() }));
-    const signature = btoa('mock-signature');
-    return `${header}.${payload}.${signature}`;
-  }
-
-  login(email: string, password: string): Observable<AuthResponse> {
-    return new Observable((observer) => {
-      setTimeout(() => {
-        const usuarios = this.getUsuarios();
-        const user = usuarios.find((u) => u.email === email && u.password === password);
-
-        if (user) {
-          const token = this.generateToken(user.id);
-          this.setToken(token);
-
-          this.currentUser$.next(user);
-          this.currentUser.set(user);
-          this.saveAccount(user);
-
-          observer.next({ usuario: user, token });
-          observer.complete();
-        } else {
-          observer.error(new Error('Email ou senha inválidos'));
-        }
-      }, 500);
-    });
+  login(email: string, senha: string): Observable<AuthResponse> {
+    return this.api.login(email, senha).pipe(
+      map((response) => ({
+        usuario: this.toUsuario(response.usuario),
+        token: response.access_token,
+      })),
+      tap(({ token, usuario }) => this.session.setSession(token, usuario)),
+    );
   }
 
   signup(request: CadastroRequest): Observable<AuthResponse> {
-    return new Observable((observer) => {
-      setTimeout(() => {
-        const usuarios = this.getUsuarios();
-
-        // Check if email already exists
-        if (usuarios.some((u) => u.email === request.email)) {
-          observer.error(new Error('Email já cadastrado'));
-          return;
-        }
-
-        // Create new user
-        const newUser: Usuario & { password: string } = {
-          id: `user-${Date.now()}`,
-          nome: request.nome,
-          password: request.password,
-          email: request.email,
-          telefone: request.telefone,
-          tipo: request.tipo,
-          dataCadastro: new Date().toISOString(),
-        };
-
-        usuarios.push(newUser);
-        this.saveUsuarios(usuarios);
-
-        // Login automatically
-        const token = this.generateToken(newUser.id);
-        this.setToken(token);
-        this.currentUser$.next(newUser);
-        this.currentUser.set(newUser);
-        this.saveAccount(newUser);
-        observer.next({ usuario: newUser, token });
-        observer.complete();
-      }, 500);
-    });
+    return this.api
+      .register({
+        nome: request.nome,
+        email: request.email,
+        senha: request.password,
+        perfil: request.tipo,
+      })
+      .pipe(switchMap(() => this.login(request.email, request.password)));
   }
 
   logout(): void {
-    getLocalStorage()?.removeItem(`${this.PREFIX}token`);
-    this.currentUser$.next(null);
-    this.currentUser.set(null);
+    this.session.clear();
   }
 
   getCurrentUser(): Observable<Usuario | null> {
@@ -136,11 +55,33 @@ export class AuthService {
   }
 
   getUserRole(): TipoUsuario | null {
-    return this.currentUser$.value?.tipo || null;
+    return this.currentUser$.value?.tipo ?? null;
+  }
+
+  getLandingPath(): string {
+    const user = this.currentUser$.value;
+    if (!user || user.tipo === 'admin') return '/login';
+    if (user.tipo === 'prestador' || user.perfis?.includes('prestador')) {
+      return '/home-prestador';
+    }
+    if (user.tipo === 'profissional' || user.perfis?.includes('profissional')) {
+      return '/home-profissional';
+    }
+    return '/home-cliente';
+  }
+
+  getSavedAccounts(): Usuario[] {
+    const user = this.currentUser$.value;
+    return user ? [user] : [];
+  }
+
+  switchAccount(user: Usuario): boolean {
+    return this.currentUser$.value?.id === user.id;
   }
 
   isUserType(type: TipoUsuario): boolean {
-    return this.currentUser$.value?.tipo === type;
+    const user = this.currentUser$.value;
+    return user?.tipo === type || user?.perfis?.includes(type) === true;
   }
 
   updateProfile(
@@ -157,64 +98,46 @@ export class AuthService {
       | 'empresaAfiliada'
     >,
   ): Observable<Usuario> {
-    return new Observable((observer) => {
-      const currentUser = this.currentUser$.value;
-      if (!currentUser) {
-        observer.error(new Error('Usuário não autenticado'));
-        return;
-      }
+    const currentUser = this.currentUser$.value;
+    if (!currentUser) {
+      return throwError(() => new Error('Usuário não autenticado'));
+    }
 
-      const usuarios = this.getUsuarios();
-      const index = usuarios.findIndex((usuario) => usuario.id === currentUser.id);
-      if (index < 0) {
-        observer.error(new Error('Usuário não encontrado'));
-        return;
-      }
-
-      const updatedUser = { ...usuarios[index], ...updates };
-      usuarios[index] = updatedUser;
-      this.saveUsuarios(usuarios);
-      this.currentUser$.next(updatedUser);
-      this.currentUser.set(updatedUser);
-      observer.next(updatedUser);
-      observer.complete();
-    });
+    return this.api
+      .updateCurrentUser({
+        nome: updates.nome,
+        sobrenome: updates.sobrenome,
+        email: updates.email,
+        telefone: updates.telefone,
+        cpf: updates.cpf,
+        descricaoProfissional: updates.descricaoProfissional,
+        tempoExperiencia: updates.tempoExperiencia,
+        empresaAfiliada: updates.empresaAfiliada,
+      })
+      .pipe(
+        map((apiUser) => ({
+          ...currentUser,
+          ...this.toUsuario(apiUser),
+          foto: updates.foto ?? currentUser.foto,
+        })),
+        tap((user) => this.session.updateUser(user)),
+      );
   }
 
-  private saveAccount(user: Usuario & { password?: string }): void {
-    const storage = getLocalStorage();
-    if (!storage) return;
-
-    const saved = this.getSavedAccounts();
-    const updated = [user, ...saved.filter((item) => item.id !== user.id)]
-      .map(({ password: _password, ...account }) => account)
-      .filter((item) => item.tipo !== 'admin')
-      .slice(0, 8);
-    storage.setItem(this.ACCOUNTS_KEY, JSON.stringify(updated));
-  }
-
-  getSavedAccounts(): Array<Usuario & { password?: string }> {
-    const data = getLocalStorage()?.getItem(this.ACCOUNTS_KEY);
-    return data ? JSON.parse(data) : [];
-  }
-
-  removeSavedAccount(userId: string): void {
-    const storage = getLocalStorage();
-    if (!storage) return;
-
-    const saved = this.getSavedAccounts().filter((item) => item.id !== userId);
-    storage.setItem(this.ACCOUNTS_KEY, JSON.stringify(saved));
-  }
-
-  switchAccount(user: Usuario): boolean {
-    const latest = this.getUsuarios().find((item) => item.id === user.id);
-    if (!latest) return false;
-
-    const token = this.generateToken(latest.id);
-    this.setToken(token);
-    this.currentUser$.next(latest);
-    this.currentUser.set(latest);
-    this.saveAccount(latest);
-    return true;
+  private toUsuario(user: ApiUser): Usuario {
+    return {
+      id: user._id,
+      nome: user.nome,
+      email: user.email,
+      tipo: user.perfil,
+      perfis: user.perfis ?? [user.perfil],
+      telefone: user.telefone,
+      sobrenome: user.sobrenome,
+      cpf: user.cpf,
+      descricaoProfissional: user.descricaoProfissional,
+      tempoExperiencia: user.tempoExperiencia,
+      empresaAfiliada: user.empresaAfiliada,
+      dataCadastro: user.criadoEm,
+    };
   }
 }

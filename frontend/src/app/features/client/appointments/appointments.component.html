@@ -1,14 +1,11 @@
 <app-confirm-modal
   [open]="confirmationAction !== null"
-  [title]="confirmationAction === 'cancel' ? 'Cancelar agendamento' : 'Confirmar conclusão'"
-  [message]="
-    confirmationAction === 'cancel'
-      ? 'Deseja cancelar este agendamento?'
-      : 'Confirma que o serviço foi concluído?'
-  "
+  title="Cancelar agendamento"
+  message="Deseja cancelar este agendamento?"
   (confirmed)="executeConfirmation()"
   (cancel)="closeConfirmation()"
 />
+
 <section class="appointments-page">
   <div class="page-heading">
     <div>
@@ -19,25 +16,80 @@
     <a class="btn btn-primary" routerLink="/buscar">Novo agendamento</a>
   </div>
 
-  <p class="error-message" *ngIf="errorMessage">{{ errorMessage }}</p>
-  <p class="loading-state" *ngIf="loading">Carregando agendamentos...</p>
-  <app-calendar *ngIf="!loading" [events]="calendarEvents" />
-
-  <div class="appointments-list" *ngIf="!loading && appointments.length">
-    <app-appointment-card
-      *ngFor="let item of appointments"
-      [agendamento]="item.agendamento"
-      [providerName]="item.providerName"
-      [serviceName]="item.serviceName"
-      [isUpcoming]="isUpcoming(item.agendamento)"
-      (cancel)="cancelAppointment($event)"
-      (confirmCompletion)="confirmCompletion($event)"
-    ></app-appointment-card>
-  </div>
-
-  <div class="empty-state" *ngIf="!loading && !appointments.length">
-    <h2>Você ainda não tem agendamentos</h2>
-    <p>Encontre um prestador e reserve seu primeiro horário.</p>
-    <a class="btn btn-success" routerLink="/buscar">Buscar prestadores</a>
-  </div>
+  @if (errorMessage) {
+    <p class="error-message" role="alert">{{ errorMessage }}</p>
+  }
+  @if (successMessage) {
+    <p class="success-message" role="status">{{ successMessage }}</p>
+  }
+  @if (loading) {
+    <p class="loading-state" role="status">Carregando agendamentos...</p>
+  } @else if (appointments.length) {
+    <app-calendar [events]="calendarEvents" />
+    <div class="appointments-list">
+      @for (item of appointments; track item.agendamento.id) {
+        <div>
+          <app-appointment-card
+            [agendamento]="item.agendamento"
+            [providerName]="item.providerName"
+            [serviceName]="item.serviceName"
+            (cancel)="cancelAppointment($event)"
+          />
+          @if (item.agendamento.status === 'concluido' && !item.reviewed) {
+            @if (evaluatingId === item.agendamento.id) {
+              <form class="evaluation-form" (ngSubmit)="submitEvaluation(item.agendamento)">
+                <h3>Avalie este atendimento</h3>
+                <label>
+                  Nota para o profissional
+                  <select name="notaProfissional" [(ngModel)]="notaProfissional">
+                    <option [ngValue]="5">5 — Excelente</option>
+                    <option [ngValue]="4">4 — Muito bom</option>
+                    <option [ngValue]="3">3 — Bom</option>
+                    <option [ngValue]="2">2 — Regular</option>
+                    <option [ngValue]="1">1 — Ruim</option>
+                  </select>
+                </label>
+                <label>
+                  Nota para o estabelecimento
+                  <select name="notaEstabelecimento" [(ngModel)]="notaEstabelecimento">
+                    <option [ngValue]="5">5 — Excelente</option>
+                    <option [ngValue]="4">4 — Muito bom</option>
+                    <option [ngValue]="3">3 — Bom</option>
+                    <option [ngValue]="2">2 — Regular</option>
+                    <option [ngValue]="1">1 — Ruim</option>
+                  </select>
+                </label>
+                <label>
+                  Comentário (opcional)
+                  <textarea name="comentario" maxlength="2000" [(ngModel)]="comentario"></textarea>
+                </label>
+                <div class="evaluation-actions">
+                  <button type="submit" [disabled]="saving">
+                    {{ saving ? 'Enviando...' : 'Enviar avaliação' }}
+                  </button>
+                  <button type="button" (click)="cancelEvaluation()">Cancelar</button>
+                </div>
+              </form>
+            } @else {
+              <button
+                type="button"
+                class="btn btn-success"
+                (click)="startEvaluation(item.agendamento)"
+              >
+                Avaliar atendimento
+              </button>
+            }
+          } @else if (item.reviewed) {
+            <p class="success-message">Atendimento avaliado.</p>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="empty-state">
+      <h2>Você ainda não tem agendamentos</h2>
+      <p>Encontre um estabelecimento e reserve seu primeiro horário.</p>
+      <a class="btn btn-success" routerLink="/buscar">Buscar serviços</a>
+    </div>
+  }
 </section>

@@ -48,9 +48,41 @@ export class ProviderLayout  implements OnInit{
   get notificationCount(): number {
   return this.notificacoes.length;
   }
+  get notificationCount(): number {
+    return this.notificacoes.length;
+  }
   toggleSidebar(): void {
   this.collapsed = !this.collapsed;
   }
+  toggleNotifications(): void {
+  this.notificationsOpen = !this.notificationsOpen;
+  }
+  toggleAccountMenu(): void {
+  this.accountMenuOpen = !this.accountMenuOpen;
+  }
+
+  closeTopbarMenus(): void {
+    this.notificationsOpen = false;
+  }
+
+  openProfile(): void {
+    this.profileMenuOpen = false;
+    void this.router.navigate(['/perfil-prestador']);
+  }
+
+  get savedAccounts(): Usuario[] {
+    const saved = this.auth.getSavedAccounts();
+    const current = this.auth.currentUser();
+    if (current && !saved.some((account) => account.id === current.id)) {
+      return [current, ...saved];
+    }
+    return saved;
+  }
+
+  get currentUserId(): string {
+    return this.auth.currentUser()?.id || '';
+  }
+
   toggleProfileMenu(): void {
   this.profileMenuOpen = !this.profileMenuOpen;
   }

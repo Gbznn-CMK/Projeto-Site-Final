@@ -86,12 +86,8 @@ export class NotificationService {
         if (item.status === 'concluido') {
           const message =
             tipo === 'cliente'
-              ? item.clienteConfirmouConclusao
-                ? `Você confirmou a conclusão do atendimento de ${date}.`
-                : `O prestador marcou o atendimento de ${date} como concluído. Confirme o encerramento.`
-              : item.clienteConfirmouConclusao
-                ? `O cliente confirmou a conclusão do atendimento de ${date}.`
-                : `Você marcou o atendimento de ${date} como concluído. Aguardando confirmação do cliente.`;
+              ? `Seu atendimento de ${date} foi concluído. Você já pode avaliá-lo.`
+              : `O atendimento de ${date} foi marcado como concluído.`;
           return {
             id: item.id,
             titulo: 'Confirmação de conclusão',

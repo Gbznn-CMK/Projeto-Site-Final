@@ -8,7 +8,7 @@ import {
 import { Component } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
-import { TipoUsuario } from '../../core/models/types';
+import { ApiErrorService } from '../../core/services/api-error.service';
 
 @Component({
   selector: 'app-register',
@@ -20,6 +20,7 @@ export class RegisterComponent {
   showPassword = false;
   showConfirmPassword = false;
   registerMessage = '';
+  loading = false;
 
   readonly registerForm = new FormBuilder().nonNullable.group(
     {
@@ -35,9 +36,10 @@ export class RegisterComponent {
   constructor(
     private readonly auth: AuthService,
     private readonly router: Router,
+    private readonly apiErrors: ApiErrorService,
   ) {}
 
-  selectUserType(type: 'cliente' | 'prestador' | 'profissional'): void {
+  selectUserType(type: 'cliente' | 'prestador'): void {
     this.registerForm.controls.tipoUsuario.setValue(type);
     this.registerForm.controls.tipoUsuario.markAsTouched();
   }
@@ -50,32 +52,31 @@ export class RegisterComponent {
     }
 
     const user = this.registerForm.getRawValue();
-    if (!this.isUserType(user.tipoUsuario)) {
-      this.registerMessage = '';
+    if (user.tipoUsuario !== 'cliente' && user.tipoUsuario !== 'prestador') {
+      this.registerMessage = 'Selecione um tipo de conta válido.';
       return;
     }
 
+    this.loading = true;
+    this.registerMessage = '';
     this.auth
       .signup({
         nome: user.nome,
         email: user.email,
         password: user.senha,
-        telefone: '',
         tipo: user.tipoUsuario,
       })
       .subscribe({
-        next: () => {
+        next: ({ usuario }) => {
+          this.loading = false;
           this.registerMessage = 'Cadastro realizado com sucesso!';
           void this.router.navigate([
-            user.tipoUsuario === 'prestador'
-              ? '/cadastro-loja'
-              : user.tipoUsuario === 'profissional'
-                ? '/home-profissional'
-                : '/home-cliente',
+            usuario.tipo === 'prestador' ? '/cadastro-loja' : '/home-cliente',
           ]);
         },
-        error: (error: Error) => {
-          this.registerMessage = error.message || 'Este email já está cadastrado.';
+        error: (error: unknown) => {
+          this.loading = false;
+          this.registerMessage = this.apiErrors.message(error, 'Não foi possível criar a conta.');
         },
       });
   }
@@ -94,9 +95,5 @@ export class RegisterComponent {
     }
 
     return senha === confirmarSenha ? null : { passwordsMismatch: true };
-  }
-
-  private isUserType(value: string): value is TipoUsuario {
-    return value === 'cliente' || value === 'prestador' || value === 'profissional';
   }
 }

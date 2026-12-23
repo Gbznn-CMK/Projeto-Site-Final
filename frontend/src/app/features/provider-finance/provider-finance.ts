@@ -3,7 +3,6 @@ import { Agendamento } from '../../core/models/types';
 import { AppointmentService } from '../../core/services/appointment.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ProviderService } from '../../core/services/provider.service';
-import { UserService } from '../../core/services/user.service';
 
 type PeriodoFinanceiro = 'dia' | 'semana' | 'mes' | 'ano';
 
@@ -22,7 +21,6 @@ interface PontoGrafico {
 export class ProviderFinance implements OnInit {
   constructor(
     private readonly auth: AuthService,
-    private readonly usuarioService: UserService,
     private readonly prestadorService: ProviderService,
     private readonly agendamentoService: AppointmentService,
   ) {}
@@ -46,29 +44,19 @@ export class ProviderFinance implements OnInit {
           return;
         }
 
-        this.usuarioService.getByEmail(user.email).subscribe({
-          next: (coreUser) => {
-            if (!coreUser) {
+        this.prestadorService.getByUsuarioId(user.id).subscribe({
+          next: (prestador) => {
+            if (!prestador) {
               this.carregando = false;
               return;
             }
 
-            this.prestadorService.getByUsuarioId(coreUser.id).subscribe({
-              next: (prestador) => {
-                if (!prestador) {
-                  this.carregando = false;
-                  return;
-                }
-
-                this.agendamentoService.getByPrestador(prestador.id).subscribe({
-                  next: (agendamentos) => {
-                    this.agendamentosConcluidos = agendamentos.filter(
-                      (agendamento) => agendamento.status === 'concluido',
-                    );
-                    this.carregando = false;
-                  },
-                  error: () => (this.carregando = false),
-                });
+            this.agendamentoService.getByPrestador(prestador.id).subscribe({
+              next: (agendamentos) => {
+                this.agendamentosConcluidos = agendamentos.filter(
+                  (agendamento) => agendamento.status === 'concluido',
+                );
+                this.carregando = false;
               },
               error: () => (this.carregando = false),
             });
