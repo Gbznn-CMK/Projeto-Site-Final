@@ -55,7 +55,7 @@ export const routes: Routes = [
       { path: 'financeiro', component: ProviderFinance },
       { path: 'perfil', component: ClientProfileComponent },
       { path: 'suporte', component: ContactComponent },
-      { path: 'configuracoes', component: SettingsComponent },
+      { path: 'configuracoes-prestador', component: SettingsComponent },
     ],
   },
   {
