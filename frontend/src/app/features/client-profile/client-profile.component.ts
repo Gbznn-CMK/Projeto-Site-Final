@@ -114,23 +114,32 @@ private readonly cdr = inject(ChangeDetectorRef);
 
         let loaded = 0;
         upcoming.forEach((agendamento) => {
-          this.providerService.getById(agendamento.prestadorId).subscribe((provider) => {
-            this.serviceCatalogService
-              .getById(agendamento.servicoId)
-              .subscribe((service) => {
-                this.upcomingAppointments.push({
-                  agendamento,
-                  providerName: provider?.nomeEstabelecimento || 'Prestador',
-                  serviceName:
-                    service?.nome || agendamento.servicoNome || 'Serviço',
-                  providerImage:
-                    provider?.fotos?.find((foto) => !!foto.trim()) ||
-                    provider?.foto ||
-                    '/img/agendamento.png',
-                });
-                loaded++;
-                if (loaded === upcoming.length) this.loadingAppointments = false;
+          this.providerService.getById(agendamento.prestadorId).subscribe({
+            next: (provider) => {
+              this.serviceCatalogService.getById(agendamento.servicoId).subscribe({
+                next: (service) => {
+                  this.upcomingAppointments.push({
+                    agendamento,
+                    providerName: provider?.nomeEstabelecimento || 'Prestador',
+                    serviceName: service?.nome || agendamento.servicoNome || 'Serviço',
+                    providerImage:
+                      provider?.fotos?.find((foto) => !!foto.trim()) ||
+                      provider?.foto ||
+                      '/img/agendamento.png',
+                  });
+                  loaded++;
+                  this.finishAppointmentLoad(loaded, upcoming.length);
+                },
+                error: () => {
+                  loaded++;
+                  this.finishAppointmentLoad(loaded, upcoming.length);
+                },
               });
+            },
+            error: () => {
+              loaded++;
+              this.finishAppointmentLoad(loaded, upcoming.length);
+            },
           });
         });
       },
@@ -139,6 +148,10 @@ private readonly cdr = inject(ChangeDetectorRef);
         this.mensagem = 'Não foi possível carregar seus próximos agendamentos.';
       },
     });
+  }
+
+  private finishAppointmentLoad(loaded: number, total: number): void {
+    if (loaded === total) this.loadingAppointments = false;
   }
 
   // Getters do perfil
@@ -178,6 +191,11 @@ private readonly cdr = inject(ChangeDetectorRef);
   abrirModal(): void {
     this.dadosEdicao = { ...this.usuario };
     this.modalAberta = true;
+  }
+
+  editarFoto(input: HTMLInputElement): void {
+    this.abrirModal();
+    input.click();
   }
 
   fecharModal(): void {

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, HostListener, inject, OnInit } from
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService, Notificacao } from '../../core/services/notification.service';
+import { UserService } from '../../core/services/user.service';
 import { Usuario } from '../../core/models/types';
 
 @Component({
@@ -15,6 +16,7 @@ export class ClientLayout implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly notificationService = inject(NotificationService);
+  private readonly userService = inject(UserService);
 
   collapsed = false;
   profileMenuOpen = false;
@@ -23,11 +25,14 @@ export class ClientLayout implements OnInit {
   notificacoes: Notificacao[] = [];
 
   ngOnInit(): void {
-    const user = this.auth.currentUser();
-    if (!user) return;
-    this.notificationService.paraUsuario(user.id, 'cliente').subscribe({
-      next: (notificacoes) => (this.notificacoes = notificacoes),
-      error: () => (this.notificacoes = []),
+    const userEmail = this.auth.currentUser()?.email;
+    if (!userEmail) return;
+
+    this.userService.getByEmail(userEmail).subscribe((user) => {
+      if (!user) return;
+      this.notificationService.paraUsuario(user.id, 'cliente').subscribe((notificacoes) => {
+        this.notificacoes = notificacoes;
+      });
     });
   }
 

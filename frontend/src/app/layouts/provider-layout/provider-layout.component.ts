@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, HostListener, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener,inject, OnInit } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService, Notificacao } from '../../core/services/notification.service';
-import { ProviderService } from '../../core/services/provider.service';
+import { UserService } from '../../core/services/user.service';
 import { Usuario } from '../../core/models/types';
 
 @Component({
@@ -12,11 +12,11 @@ import { Usuario } from '../../core/models/types';
   styleUrl: './provider-layout.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ProviderLayout implements OnInit {
+export class ProviderLayout  implements OnInit{
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly notificationService = inject(NotificationService);
-  private readonly providerService = inject(ProviderService);
+  private readonly userService = inject(UserService);
 
   collapsed = false;
   profileMenuOpen = false;
@@ -24,37 +24,35 @@ export class ProviderLayout implements OnInit {
   accountMenuOpen = false;
   notificacoes: Notificacao[] = [];
 
-  ngOnInit(): void {
-    const user = this.auth.currentUser();
-    if (!user) return;
-    this.providerService.getByUsuarioId(user.id).subscribe({
-      next: (provider) => {
-        if (!provider) return;
-        this.notificationService.paraUsuario(provider.id, 'prestador').subscribe({
-          next: (notificacoes) => (this.notificacoes = notificacoes),
-          error: () => (this.notificacoes = []),
-        });
-      },
-      error: () => {
-        this.notificacoes = [];
-      },
+    ngOnInit(): void {
+    const userEmail = this.auth.currentUser()?.email;
+    if (!userEmail) return;
+
+    this.userService.getByEmail(userEmail).subscribe((user) => {
+      if (!user) return;
+      this.notificationService.paraUsuario(user.id, 'prestador').subscribe((notificacoes) => {
+        this.notificacoes = notificacoes;
+      });
     });
   }
 
   get userName(): string {
-    return this.auth.currentUser()?.nome || 'Prestador';
+  return this.auth.currentUser()?.nome || 'Prestador';
   }
   get userInitial(): string {
-    return this.userName.charAt(0).toUpperCase();
+  return this.userName.charAt(0).toUpperCase();
   }
   get userPhoto(): string {
-    return this.auth.currentUser()?.foto || '';
+  return this.auth.currentUser()?.foto || '';
+  }
+  get notificationCount(): number {
+  return this.notificacoes.length;
   }
   get notificationCount(): number {
     return this.notificacoes.length;
   }
   toggleSidebar(): void {
-    this.collapsed = !this.collapsed;
+  this.collapsed = !this.collapsed;
   }
   toggleNotifications(): void {
   this.notificationsOpen = !this.notificationsOpen;
@@ -86,7 +84,35 @@ export class ProviderLayout implements OnInit {
   }
 
   toggleProfileMenu(): void {
-    this.profileMenuOpen = !this.profileMenuOpen;
+  this.profileMenuOpen = !this.profileMenuOpen;
+  }
+  toggleNotifications(): void {
+  this.notificationsOpen = !this.notificationsOpen;
+  }
+  toggleAccountMenu(): void {
+  this.accountMenuOpen = !this.accountMenuOpen;
+  }
+
+  closeTopbarMenus(): void {
+    this.notificationsOpen = false;
+  }
+
+  openProfile(): void {
+    this.profileMenuOpen = false;
+    void this.router.navigate(['/perfil-prestador']);
+  }
+
+  get savedAccounts(): Usuario[] {
+    const saved = this.auth.getSavedAccounts();
+    const current = this.auth.currentUser();
+    if (current && !saved.some((account) => account.id === current.id)) {
+      return [current, ...saved];
+    }
+    return saved;
+  }
+
+  get currentUserId(): string {
+    return this.auth.currentUser()?.id || '';
   }
 
   switchAccount(): void {
@@ -118,6 +144,22 @@ export class ProviderLayout implements OnInit {
     void this.router.navigate(['/login'], { queryParams: { addAccount: '1' } });
   }
 
+  logout(): void {
+    this.auth.logout();
+    void this.router.navigate(['/login']);
+  }
+
+  openSupport(): void {
+    void this.router.navigate(['/suporte-prestador']);
+  }
+
+  @HostListener('document:click')
+  closeMenusOnOutsideClick(): void {
+    this.profileMenuOpen = false;
+    this.notificationsOpen = false;
+    this.accountMenuOpen = false;
+  }
+
   accountTypeLabel(account: Usuario): string {
     const labels: Record<Usuario['tipo'], string> = {
       cliente: 'Cliente',
@@ -126,10 +168,5 @@ export class ProviderLayout implements OnInit {
       admin: 'Administrador',
     };
     return labels[account.tipo];
-  }
-
-  logout(): void {
-    this.auth.logout();
-    void this.router.navigate(['/login']);
   }
 }
